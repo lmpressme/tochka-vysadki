@@ -423,7 +423,7 @@ function buildPrimaryModels(){
    }
   });
   walnutMap.wrapS=walnutMap.wrapT=T.RepeatWrapping;
-  const walnut=std({map:walnutMap,bumpMap:walnutMap,bumpScale:.00042,vertexColors:true,roughness:.62,metalness:0,envMapIntensity:.55});
+  const walnut=std({map:walnutMap,bumpMap:walnutMap,bumpScale:.00022,vertexColors:true,roughness:.55,metalness:0,envMapIntensity:.55});
   const polyMap=canvas(512,512,(c,W,H)=>{
    c.fillStyle='#c4c4c4';c.fillRect(0,0,W,H);
    for(let i=0;i<260;i++){
@@ -435,8 +435,9 @@ function buildPrimaryModels(){
    for(let i=0;i<90;i++){const x=random()*W,y=random()*H;c.strokeStyle='rgba(236,230,212,.22)';c.lineWidth=.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+random()*34-8,y+random()*12-6);c.stroke()}
   });
   polyMap.wrapS=polyMap.wrapT=T.RepeatWrapping;
-  const poly=std({map:polyMap,bumpMap:polyMap,bumpScale:.00026,vertexColors:true,roughness:.93,metalness:0,envMapIntensity:.45});
-  const olive=0x3d4030,moss=0x2b2d25,parker=0x383d3a,blue=0x32373c,polished=0xa69e91;
+  const poly=std({map:polyMap,bumpMap:polyMap,bumpScale:.00017,vertexColors:true,roughness:.81,metalness:0,envMapIntensity:.45});
+  walnut.userData.rifleStock=poly.userData.rifleStock=true;
+  const olive=0x54583c,moss=0x343a2b,parker=0x383d3a,blue=0x32373c,polished=0xa69e91;
   // Линия профилей задаёт форму ложи, включая шейку и округлый гребень.
   function timber(stations,count,tint=0xffffff){
    const p=[],idx=[],geo=new T.BufferGeometry();
@@ -457,8 +458,8 @@ function buildPrimaryModels(){
     attrs.uv.setXY(i,(z+x*.18)/720+.14,(y+.22*x+z*.026)/167+.64)
    }
   }
-  const awp=create('awp',new T.Group(),null,.079,-.232,[0,.018,-.628]);
-  const kar98=create('kar98',new T.Group(),null,.066,-.238,[0,.018,-.778]);
+  const awp=create('awp',new T.Group(),null,.079,-.232,[0,.018,-.550]);
+  const kar98=create('kar98',new T.Group(),null,.066,-.238,[0,.018,-.640]);
   for(const m of [awp,kar98]){
    const aw=m===awp;
    const id=aw?'AWP':'Kar98k';
@@ -481,76 +482,111 @@ function buildPrimaryModels(){
      for(let i=0;i<3;i++)box(0,-43,390+6*i,33,108,5,i===1?alloy:black);
      side([[-406,13],[-417,8],[-420,-52],[-413,-102],[-405,-100]],33,dark,0,bevel,poly);
      run([[-20,-6],[-20,5],[-14,10],[14,10],[20,5],[20,-6],[12,-13],[-12,-13]],108,350,olive,low?0:2,poly);
-     tube(103,140,17.5,black);tube(140,390,12.6,blue,14.6);
-     tube(390,560,10.8,blue,12.6);tube(558,566,13,alloy);
-     for(let i=0;i<6;i++){const a=i*Math.PI/3+.5;rod('z',Math.cos(a)*12.6,18+Math.sin(a)*12.6,-430,1.9,190,0x0b0c0e,steel,low?5:8)}
-     tube(565,626,8,black);
-     for(let i=0;i<4;i++)tube(567+i*15.5,575+i*15.5,15.5,parker);
+     // Укороченная передняя часть. Тонкие продольные грани и тормоз с настоящими окнами.
+     tube(103,140,17.5,black);tube(140,355,13.8,blue,14.6);
+     tube(355,482,11.6,blue,13.8);tube(481,490,13.2,parker);
+     for(let i=0;i<6;i++){
+      const a=i*Math.PI/3+.5;
+      const ridge=new T.CylinderGeometry(1.18,1.39,116,low?5:8).rotateX(Math.PI/2);
+      ridge.rotateY(-Math.cos(a)*.017).rotateX(Math.sin(a)*.017);
+      part(ridge,Math.cos(a)*12,18+Math.sin(a)*12,-411,0x101318)
+     }
+     tube(490,494,15.5,black);
+     for(let i=0;i<4;i++)tube(494+i*15.5,501+i*15.5,15.5,parker);
+     box(0,-15,-333,37,7,30,blue);
      for(const s of [-1,1]){
-      box(0,18+s*11,-596,17,5.4,58,parker);
+      box(0,18+s*11.4,-521,17,6,56,parker);
+      // Складные сошки и опора шарнира.
+      rod('x',s*18,-15,-333,8.9,17,blue,steel,low?8:20);
+      rod('z',s*21,-15,-395,5.6,124,matte,steel,low?7:18);
+      rod('z',s*21,-15,-447,7,30,black,grip,low?7:16);
       if(!low){
+       for(let j=0;j<4;j++)rod('z',s*21,-15,-438-j*6,7.4,1.5,parker,steel,16);
+       for(let j=0;j<9;j++)rod('z',s*21,-15,-347-j*3.8,6.1,1.4,alloy,steel,16);
+       pin(s,26.6,-15,-333,4.9);
        for(let j=0;j<7;j++){
-        const z=150+j*27;
-        side([[z,-2],[z+3,3],[z+17,3],[z+14,-2]],1.4,black,s*20.4,.55);
-        box(s*21.2,-2.1,-z-7,.35,.46,13,moss)
+        const z=150+j*25;
+        side([[z,-2],[z+3,3],[z+17,3],[z+14,-2]],1.6,black,s*21.7,.33);
+        box(s*22.6,-2.1,-z-7,.35,.46,13,moss)
        }
-       for(const [z,y] of [[-371,-3],[-122,-3],[87,-9],[285,-3],[351,-28],[356,-71],[49,-98]])
-        pin(s,z<0?19.4:z===49?13.6:18.2,y,z,2.8);
+       for(const [z,y,x] of [[-322,-3,22],[-122,-3,22],[87,-9,18.5],[285,-3,18.5],[351,-28,17],[356,-71,17],[49,-98,17.5]])
+        pin(s,x,y,z,2.8);
        rod('x',s*17.4,-14,148,10,4.6,matte,steel,24);
        pin(s,19.8,-14,148,5.4);
-       for(let i=0;i<8;i++)box(s*19.8,20,243+i*12,.7,8,4,matte);
+       for(let i=0;i<8;i++)box(s*18,20,243+i*12,2,8,4,matte);
+       for(let i=0;i<7;i++)box(s*17.3,-61-i*2.7,46+i,.8,.65,20,moss,poly);
+       side([[-76,-18],[-118,-18],[-152,-12],[-102,-12]],1.1,moss,s*18.3,.5,poly);
        side([[-124,-16],[-124,-6],[-46,-6],[-42,-14],[-52,-16]],1.3,moss,18*s,.7,poly);
        side([[-330,-80],[-332,-61],[-345,-63],[-353,-80]],2,olive,16.6*s,.6,poly)
       }
      }
      if(!low){
-      frame(12,6,1.1,18,-627,alloy);
-      rod('z',0,18,-627.6,6,.55,black);
+      frame(14.2,7.6,1.1,18,-549,alloy);
+      rod('z',0,18,-549.6,6.6,.55,black);
       for(let i=0;i<9;i++)box(0,-90+11*i,417.9,27,2,3,matte);
       for(let i=0;i<10;i++)box(0,-91+i*2.8,39-i*.27,31,1.25,30,black,poly);
-      mark(g,'AWP',42,7,-18.3,-10.8,83,-Math.PI/2)
+      // Скошенная накладка шахты магазина, шов корпуса и утопленные крепления.
+      for(const s of [-1,1]){
+       const x=18.6*s;
+       side([[20,-5],[93,-5],[106,-12],[106,-26],[69,-39],[21,-39],[15,-32],[15,-10]],
+        1.3,0x434733,x,.65,poly);
+       side([[23,-8],[88,-8],[95,-13],[91,-21],[23,-21]],.76,moss,19.55*s,.35,poly);
+       for(let j=0;j<5;j++){
+        const a=18+j*6;
+        side([[a,-26],[a+2,-23],[a+3,-23],[a+1,-26]],.6,moss,19.5*s,.1,poly)
+       }
+       pin(s,19.9,-32,-26,2.5);pin(s,19.9,-31,-65,2.5);
+       box(x,-2,-9,1.2,.75,188,moss,poly);
+       box(x,-3.1,-9,1.1,.28,186,0x797859,poly)
+      }
+      mark(g,'AWP',33,6,-20,-11,69,-Math.PI/2);
+      mark(g,freightMark+'   •   7.62',59,5.4,-20.6,-14.4,-56,-Math.PI/2)
      }
     }else{
      timber([[-410,-121,4,18],[-379,-119,4,21],[-320,-107,1,22],[-234,-88,-2,20],[-199,-84,-3,20],
        [-175,-83,-27,18],[-136,-85,-34,17],[-102,-85,-29,16],[-71,-87,-12,17],[-45,-81,0,19],
-       [-12,-36,3,19],[15,-32,5,21],[101,-28,4,22],[140,-17,4,21],[199,-14,4,21],[339,-13,4,19],
-       [537,-10,6,17],[656,-6,9,15],[693,-2,11,14]],low?10:24);
-     timber([[122,3,7,16],[132,2,25,20],[184,1,26,20],[412,1,23,18],[536,4,20,17],[549,5,15,14]],low?8:20,0xc9b29c);
+       [-12,-36,3,19],[15,-32,5,21],[101,-28,4,22],[140,-17,4,21],[199,-14,4,21],[306,-13,4,19],
+       [432,-10,6,17],[518,-6,9,15],[555,-2,11,14]],low?10:24);
+     timber([[122,3,7,16],[132,2,25,20],[184,1,26,20],[358,1,23,18],[432,4,20,17],[445,5,15,14]],low?8:20,0xc9b29c);
      side([[-410,3],[-417,-2],[-417,-116],[-410,-122],[-401,-121],[-405,3]],37,blue,0,bevel);
-     tube(94,222,15,blue);tube(222,563,11.9,matte,13);tube(563,778,9.1,blue,11.9);
+     tube(94,222,15,blue);tube(222,459,11.9,matte,13);tube(459,640,9.1,blue,11.9);
      // Хвостовик и основание секторного прицела.
      side([[-78,-15],[-77,8],[21,8],[31,-9]],23,blue,0,bevel);
      side([[161,26],[165,34],[194,42],[245,43],[252,33],[252,24]],15,matte,0,bevel);
      box(0,43,-204,16,3,88,parker);
      box(0,42,-233,23,8,13,blue);
      rod('x',0,38,-174,4,21,alloy,steel,12);
-     for(const z of [331,533,679]){
-      const r=z>600?16:20;
+     for(const z of [306,429,541]){
+      const r=z>500?16:20;
       run([[-r,-1],[-r,17],[-r+8,30],[r-8,30],[r,17],[r,-1],[r-5,-12],[5-r,-12]],z-6,z+6,blue,bevel);
       rod('x',0,6,-z,3.6,r*2+3,alloy,steel,12)
      }
-     rod('z',0,-4,-687,2.5,153,alloy,steel,12);
-     // Флажок предохранителя, прицельная рамка, кольца под ремень, упор штыка.
-     box(0,41,99,3,15,11,blue);rod('x',0,45,99,4.2,15,alloy,steel,low?6:14);
-     box(0,-8,-560,9,8,16,blue);
-     for(const [y,z] of [[-26,-331],[-100,322]]){rod('x',0,y,z,2.4,30,alloy,steel,low?6:12);for(const s of [-1,1])rod('y',s*13,y-6,z,1.9,13,alloy,steel,low?6:10)}
+     rod('z',0,-4,-549,2.5,153,alloy,steel,12);
+     // Упор и антабки с двумя перемычками.
+     box(0,-8,-456,9,8,16,blue);
+     for(const [y,z] of [[-13,-306],[-104,322]]){
+      box(0,y,z,23,6,11,blue);
+      rod('x',0,y-2,z,2.4,30,alloy,steel,low?6:12);
+      for(const s of [-1,1])rod('y',s*13,y-8,z,1.9,14,alloy,steel,low?6:10);
+      rod('x',0,y-15,z,1.9,27,alloy,steel,low?6:12)
+     }
      if(!low){
       for(let j=0;j<9;j++)box(0,-112+j*11,418.4,27,1.4,1.2,black);
       for(const x of [-6,6])rod('z',x,27.5,-120,1.7,60,black,steel,8)
      }
-     box(0,1,-665,18,19,58,blue);tube(681,699,14,matte);
-     tube(732,750,12,blue);tube(772,777,10,matte);
+     box(0,1,-527,18,19,58,blue);tube(543,561,14,matte);
+     tube(594,612,12,blue);tube(634,639,10,matte);
      if(!low){
       for(let j=0;j<12;j++)box(0,44.56,-170-j*4.3,j%2?6:11,.23,.52,j%2?alloy:silver);
       for(const s of [-1,1]){
-       pin(s,20.7,-51,330,11);pin(s,21.5,-4,-101,3);pin(s,20.5,7,-331,2.2);
+       pin(s,20.7,-51,330,11);pin(s,21.5,-4,-101,3);pin(s,20.5,7,-306,2.2);
        pin(s,10,38,-174,2);pin(s,11,42,-233,2.5);
        side([[154,0],[163,4],[267,4],[277,1],[267,-3],[163,-3]],.9,0x502b20,s*19.9,.9,grip);
        side([[-386,-69],[-375,-56],[-371,-56],[-381,-69]],2,black,s*20,.85);
        rod('x',s*21.3,-51,330,5.7,1.75,black)
       }
-      frame(9.5,4.8,1,18,-777,alloy);rod('z',0,18,-778,5,.55,black);
-      mark(g,'Mod. 98',32,4,-18.4,15,2,-Math.PI/2)
+      frame(9.5,4.8,1,18,-639,alloy);rod('z',0,18,-640,5,.55,black);
+      mark(g,'Mod. 98',33,5,-19.2,16,-1,-Math.PI/2)
      }
     }
     // Затвор виден из окна коробки и отходит вместе с рукоятью.
@@ -567,16 +603,18 @@ function buildPrimaryModels(){
       run([[-11,27],[-10.4,34],[-6,45],[6,45],[10.4,34],[11,27]],-z-(z>0?7:12),-z+(z>0?9:12),blue,bevel);
       if(!low)for(const x of [-1,1])bolt(x*9.9,33,z,2)
      }
-     box(0,44,0,9,4.5,112,blue)
+     box(0,44,0,16,6,112,blue)
     }
     // Спусковая скоба и крючок.
     side([[-16,-34],[-11,-67],[-1,-72],[32,-72],[41,-64],[41,-30],[36,-30],[36,-62],[29,-68],[1,-68],[-7,-64],[-11,-34]],
      13,blue,0,bevel);
     side([[6,-34],[8,-54],[14,-61],[16,-61],[13,-54],[14,-34]],7,alloy,0,bevel);
     if(!low){
-     for(const z of [66,53,-63,-94])pin(-1,17.4,17,z,2.7);
+     for(const z of [66,53,-63,-94]){
+      rod('x',-15.7,17,z,4.8,4,blue,steel,12);pin(-1,17.4,17,z,2.7)
+     }
      rod('z',-17.5,22,-7,2.65,96,aw?black:alloy);
-     box(-18,16,-2,1,4,54,matte);
+     box(-16.5,16,-2,4.5,7,60,matte);
      for(let j=0;j<8;j++)box(-18.6,16,18+j*.98,.8,5,.4,alloy);
      finish(g)
     }
@@ -585,6 +623,12 @@ function buildPrimaryModels(){
     rod('z',0,y,17,10.6,177,polished,steel,N);
     rod('z',0,y,91,12.6,33,blue,steel,N);
     rod('z',0,y,109,10,6,alloy,steel,N);
+    if(!aw){
+     // Флажок находится на заднем торце затвора и повторяет его ход.
+     side([[-104,y+6],[-102,y+24],[-94,y+24],[-91,y+7]],5,blue,0,bevel);
+     rod('x',0,y+25,99,4.2,15,alloy,steel,low?6:14);
+     if(!low)for(const sign of [-1,1])pin(sign,7.5,25,99,2)
+    }
     rod('x',15,y,z,5.2,31,aw?matte:polished,steel,low?8:20);
     const slant=Math.atan2(h,x-26);
     part(new T.CylinderGeometry(4,5.2,Math.hypot(x-26,h)+4,low?7:16).rotateZ(slant-Math.PI/2),
@@ -609,19 +653,19 @@ function buildPrimaryModels(){
     }else side([[27,-24],[37,-37],[90,-34],[107,-24]],24,blue,0,bevel);
     if(!low){
      finish(m.mag);
-     const sz=aw?79:66,fz=aw?-545:-741;
+     const sz=aw?79:66,fz=aw?-468:-603;
      side([[-60,46],[-57,sz-8],[-50,sz-8],[-41,46]],15,blue);
      if(aw)frame(11,3,4,sz,54,matte);
      else run([[-14,52],[-14,66],[-3,66],[0,62],[3,66],[14,66],[14,52]],-59,-50,blue);
-     box(0,(sz+10)/2,fz,10,sz-39,13,blue);
+     box(0,(sz+10)/2,fz,10,sz-37,13,blue);
      blade(sz,fz,silver);frame(13,1.8,4,sz,fz,matte);finish(m.sight)
     }else{
      // На дистанции корпус прицела объединён с остальным металлом.
-     rod('z',0,90,-15,16,298,matte,steel,12);
-     rod('z',0,90,-151,29,66,blue,steel,12);
-     rod('z',0,90,115,22,61,black,steel,12);
-     rod('y',0,108,-5,14,26,blue,steel,10);
-     for(const z of [-61,48])box(0,68,z,22,45,16,matte);
+     rod('z',0,83,-18,13,200,matte,steel,12);
+     rod('z',0,83,-113,22,50,blue,steel,12);
+     rod('z',0,83,64,18,50,black,steel,12);
+     rod('y',0,97,-5,12,22,blue,steel,10);
+     for(const z of [-58,47])box(0,61,z,18,35,16,matte);
      finish(g);
      g.traverse(o=>{if(o.isMesh){o.frustumCulled=true;o.castShadow=o.receiveShadow=true}})
     }
@@ -793,7 +837,7 @@ function plateLiner(){
   }
   stitch(c,false);
   c.fillStyle='#c3bab1';c.textAlign='center';c.font='bold 52px Arial';c.fillText('TOP',w*.50,h*.245);
-  c.font='bold 72px Arial';c.fillText('U.S.',w*.50,h*.51);
+  c.font='bold 53px Arial';c.fillText(freightMark,w*.50,h*.492,w*.68);
   c.fillStyle='#b6aa95';c.fillRect(w*.32,h*.529,w*.36,h*.174);
   c.strokeStyle='#7f7566';c.lineWidth=2;c.strokeRect(w*.33,h*.539,w*.34,h*.154);
   c.font='bold 13px Menlo, monospace';c.fillStyle='#5c5148';c.fillText('INSERT • PROTECTIVE',w*.50,h*.565);
@@ -843,10 +887,27 @@ function finishKnife(){
 // Мелкая фактура работает в пространстве модели, поэтому при отдаче и движении
 // текстура не смещается относительно корпуса. Обрабатываем после клонирования.
 function finishViewMaterials(){
- const metal=new Set();
+ const metal=new Set(),stocks=new Set();
  for(const group of [VMD.smg,VMD.pistol,VMD.knife,...Object.values(primaryModels).map(o=>o.pickup)]){
-  group.traverse(o=>{if(o.isMesh&&o.material?.isMeshStandardMaterial&&o.material.metalness>.29)metal.add(o.material)})
+  group.traverse(o=>{
+   if(!o.isMesh||!o.material?.isMeshStandardMaterial)return;
+   if(o.material.userData.rifleStock)stocks.add(o.material);
+   else if(o.material.metalness>.29)metal.add(o.material)
+  })
  }
+  // Нейтральный блик на промасленном орехе и матовом полимере.
+  // В тени отражённый свет не должен окрашивать ложу в бирюзовый.
+  for(const surface of stocks)surface.onBeforeCompile=shader=>{
+   fieldWear(shader,false);
+   shader.fragmentShader=shader.fragmentShader
+    .replace('vec3(.136,.132,.114)*chip','vec3(.036,.032,.024)*chip')
+    .replace('#include <opaque_fragment>',`
+    float lumaWood = dot(outgoingLight,vec3(.26,.65,.09));
+    vec3 overcast=mix(vec3(1.0),diffuseColor.rgb/max(dot(diffuseColor.rgb,vec3(.26,.65,.09)),.001),.7);
+    float shadeTint=clamp((outgoingLight.b-outgoingLight.r)*22.+.42,.32,.93);
+    outgoingLight=mix(outgoingLight,overcast*lumaWood,shadeTint);
+    #include <opaque_fragment>`)
+  };
  for(const m of metal){
   m.userData.weaponMetal=true;
   m.onBeforeCompile=s=>{

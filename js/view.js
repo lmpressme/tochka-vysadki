@@ -59,28 +59,6 @@ const VP={fallL:HP([-.287,-.044,-.327],[.29,.94,-.14],[.18,.28,.94],'open',[-.56
  manL:HP([-.17,-.13,-.42],[.10,.10,-1],[-.12,1,.10],'flat',[-.30,-.50,-.06]),manR:HP([.17,-.13,-.42],[-.10,.10,-1],[.12,1,.10],'flat',[.30,-.50,-.06]),
  lowL:HP([-.22,-.52,-.12],[.1,.1,-1],[-1,.2,0],'relax',[-.32,-.8,.2]),lowR:HP([.24,-.55,-.10],[-.1,.1,-1],[1,.2,0],'relax',[.32,-.8,.2])};
 /* --- прицелы --- */
-const OPTS={iron:{n:'IRON SIGHTS',t:'IRON',y:.082,z:-.205,f:.80},holo:{n:'HX-2 HOLO',t:'HOLO',y:.0845,z:-.150,f:.80},dot:{n:'R-LINE DOT',t:'DOT',y:.0805,z:-.140,f:.82},ring:{n:'PRISM 2×',t:'2×',y:.088,z:-.157,f:.84,zoom:2,radius:.0155,rear:.070},
- long:{n:'RANGE 6×',t:'6×',y:.083,z:-.1503,f:.72,zoom:6,radius:.0155,rear:.090},
- px:{zoom:2.5,radius:.0148,rear:.0585,n:'PX-25 2.5x',t:'2.5x',y:.086,z:-.170,f:.80}};
-const RETV='varying vec3 vP,vR,vU,vF;varying vec2 q;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vP=p.xyz;q=position.xy;vR=normalize((modelViewMatrix*vec4(1,0,0,0)).xyz);vU=normalize((modelViewMatrix*vec4(0,1,0,0)).xyz);vF=-normalize((modelViewMatrix*vec4(0,0,1,0)).xyz);gl_Position=projectionMatrix*p;}';
-const RETF='varying vec3 vP,vR,vU,vF;varying vec2 q;uniform float k;vec2 ang(){vec3 v=normalize(vP);return vec2(dot(v,vR),dot(v,vU))/dot(v,vF)*1000.;}float ln(float d,float w){float e=fwidth(d)*.8+.05;return 1.-smoothstep(w-e,w+e,abs(d));}\n';
-const reticle=(w,h,f)=>new T.Mesh(new T.PlaneGeometry(w,h),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{k:{value:1}},vertexShader:RETV,fragmentShader:RETF+f}));
-const scopeRT=new T.WebGLRenderTarget(720,720,{type:T.HalfFloatType,samples:4}),scam=new T.PerspectiveCamera(14,1,.3,900);let scopeOn=false;
-function buildSights(){
- const S=VMD.smg,opt=VMD.opt={iron:G3.smg_iron.clone(),holo:G3.opt_holo.clone(),dot:G3.opt_dot.clone(),px:G3.opt_px.clone()};for(const k in opt){const g=new T.Group(),o=opt[k];o.position.set(0,0,0);g.add(o);opt[k]=g;S.add(g)}
- const lens=(w,h,y,z,c,op)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({color:c,envMap:ENV,roughness:.04,metalness:.25,transparent:true,opacity:op,depthWrite:false,side:T.DoubleSide}));m.position.set(0,y,z);m.castShadow=false;return m};
- const h=reticle(.0344,.0304,'void main(){vec2 a=ang();float r=length(a),m=(1.-smoothstep(1.1,2.2,r))+ln(r-21.,.75);vec2 b=abs(a);m+=(1.-smoothstep(.6,1.1,min(b.x,b.y)))*step(21.,max(b.x,b.y))*step(max(b.x,b.y),27.)*step(min(b.x,b.y),1.2);m+=exp(-abs(r-21.)*.5)*.10+exp(-r*.35)*.22;gl_FragColor=vec4(vec3(5.2,.42,.22)*m*k,1.);}');h.position.set(0,.0845,-.022);opt.holo.add(lens(.0344,.0304,.0845,-.024,0x9fb8c8,.10),h);
- const d=reticle(.0276,.0270,'void main(){float r=length(ang());float m=(1.-smoothstep(1.7,2.9,r))*1.2+exp(-r*.28)*.30;gl_FragColor=vec4(vec3(6.,.32,.16)*m*k,1.);}');d.position.set(0,.0805,-.0225);opt.dot.add(lens(.0276,.0270,.0805,-.0230,0xb98a5a,.12),d);
- const e=VMD.scope=new T.Mesh(new T.CircleGeometry(.0148,48),new T.ShaderMaterial({uniforms:{k:{value:0},t:{value:scopeRT.texture}},vertexShader:RETV,fragmentShader:RETF+`uniform sampler2D t;void main(){vec2 u=q/.0148;float r=length(u);vec2 a=ang()*vec2(1.);vec2 off=a/148.-u;float eye=length(off);
-  vec2 s=.5+u*.5*(1.-.05*r*r);vec3 c;c.r=texture2D(t,s+u*.0022*r).r;c.g=texture2D(t,s).g;c.b=texture2D(t,s-u*.0022*r).b;
-  float sh=smoothstep(1.02,.80,length(u+(u-a/148.)*1.6));c*=sh*smoothstep(1.,.93,r);
-  vec2 b=abs(u);float L=(1.-smoothstep(.0035,.0075,min(b.x,b.y)))*step(.05,max(b.x,b.y));L=max(L,(1.-smoothstep(.013,.019,min(b.x,b.y)))*step(.52,max(b.x,b.y))*step(.0,u.y<.0||b.x>b.y?1.:0.));for(int i=1;i<5;i++){float y=-.085*float(i);L=max(L,(1.-smoothstep(.003,.007,abs(u.y-y)))*step(b.x,.06-.009*float(i)));}
-  c=mix(c,vec3(.004),L*.92);float ch=1.-smoothstep(.010,.017,r);c=mix(c,vec3(7.,.35,.18),ch);c+=vec3(1.6,.05,.02)*exp(-r*38.)*.5;
-  vec3 dk=mix(vec3(.012,.016,.022),vec3(.05,.07,.10),smoothstep(-.6,.9,u.y+u.x*.4));gl_FragColor=vec4(mix(dk,c,k),1.);}`}));e.position.set(0,.086,.0585);opt.px.add(e);
- const ob=new T.Mesh(new T.CircleGeometry(.0148,32),new T.MeshStandardMaterial({color:0x1a2c46,envMap:ENV,roughness:.05,metalness:.8}));ob.position.set(0,.086,-.054);ob.rotation.y=Math.PI;opt.px.add(ob);
- OPTS.px.lens=e;mountScopeMesh('long');mountScopeMesh('ring');
- for(const key of ['px','long','ring'])coatScope(OPTS[key]);
-}
 function setOptic(k){P.opt=k;const o=OPTS[k];GUNS.smg.ads=[0,-o.y,o.z];GUNS.smg.sight=o.y;for(const n in VMD.opt)VMD.opt[n].visible=n===k}
 /* --- сборка --- */
 let LEG=null;
@@ -148,7 +126,7 @@ const LEFT_GRIPS={
  mp5:HQ([-0.0603,-0.0337,-0.1594],[0.9885,0.0602,-0.1386,-0.0029],[-17.1,-12.9,-32.9,-44.5,-64.2,-26.4,-60.9,-57.2,-35.3,-64.6,-57.4,-33.5,-66.2,-58.2,-19.1,-12.7,-11.3],[-.268,-.38,.01]),
  m4:HQ([-0.0693,-0.0259,-0.1784],[0.9649,0.0395,-0.254,-0.0544],[-26.4,-2.8,-22.6,-24.3,-54.1,-30.3,-38.3,-58.3,-34.2,-48.3,-56.5,-30.8,-60.2,-56.4,-29.1,1,2.2],[-.268,-.38,.01]),
 };
-const VM_HIP={awp:[.098,-.132,-.424,.075,.145,-.074],kar98:[.096,-.124,-.418,.079,.134,-.064],karst:[.077,-.099,-.303,.060,.137,-.078],mp5:[.070,-.102,-.279,.064,.113,-.042],m4:[.085,-.107,-.328,.049,.137,-.051],pistol:[.071,-.084,-.439,.031,.093,-.054],knife:[-.105,-.067,-.334,.745,-.69,-1.645]};
+const VM_HIP={awp:[.111,-.143,-.420,.049,.160,-.061],kar98:[.111,-.140,-.417,.046,.162,-.055],karst:[.077,-.099,-.303,.060,.137,-.078],mp5:[.070,-.102,-.279,.064,.113,-.042],m4:[.085,-.107,-.328,.049,.137,-.051],pistol:[.071,-.084,-.439,.031,.093,-.054],knife:[-.105,-.067,-.334,.745,-.69,-1.645]};
 const VM_PISTOL_ADS=[0,-.0262,-.594];
 function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md==='fall'||md==='chute'||drop&&P.dropT<.5,sp=Math.hypot(P.v.x,P.v.z),t=G.t,isS=w.cur==='smg',A=sm(P.ads);
  P.trauma=Math.max(0,P.trauma-dt*1.5);const tr=P.trauma*P.trauma;const ns=dt>.012?2:1;for(let i=0;i<ns;i++){const h=dt/ns;spStep(spr,h,330,25);spStep(csp,h,105,10.5);camRv.addScaledVector(camR,-260*h).multiplyScalar(Math.exp(-17*h));camR.addScaledVector(camRv,h)}
@@ -166,8 +144,18 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
  const hands=w.rel<=0&&w.sw>.6&&!w.next&&P.plate<=0&&w.gren<=0&&w.knife<=0&&!(w.bash>0)&&!HK.st;
  poseS=damp(poseS,run>.45&&hands&&P.slide<=0&&w.fireT>.2&&(P.ground||P.air<.45)?1:0,run>.45?9:15,dt);poseT=damp(poseT,tac>.4&&hands&&P.slide<=0?1:0,9,dt);
  const h=isS?VM_HIP[primaryLook]:VM_HIP[w.cur]||g.hip,ad=w.cur==='pistol'?VM_PISTOL_ADS:g.ads||[0,0,0],pos=[0,1,2].map(i=>lerp(h[i],ad[i],A)),rot=[3,4,5].map(i=>h[i]*(1-A));const add=(p,k)=>{for(let i=0;i<3;i++){pos[i]+=p[i]*k;rot[i]+=p[i+3]*k}},to=(p,k)=>{for(let i=0;i<3;i++){pos[i]=lerp(pos[i],p[i],k);rot[i]=lerp(rot[i],p[i+3],k)}};
- const kn=w.cur==='knife';
- to(isS?[.092,-.150,-.250,.92,.34,.22]:kn?[.034,-.163,-.308,.59,-.85,-1.14]:[.082,-.145,-.270,.78,.30,.16],sm(poseS));to(isS?[.145,-.16,-.224,1.08,.27,-.07]:kn?[.103,-.204,-.273,.23,-.93,-.83]:[.140,-.150,-.285,1.02,.14,-.06],sm(poseT)*sm(poseS));
+ const kn=w.cur==='knife',longGun=isS&&g.sniper;
+ if(longGun){
+  // Поперечный низкий хват. Ствол смотрит вдоль нижнего края кадра,
+  // обе кисти остаются привязаны к оружию даже при двойном нажатии Shift.
+  const carry=sm(poseS)*(1-A),rush=sm(poseT),beat=carry*bobA;
+  to([.117,-.177,-.454,-.253,1.092,-.29],carry);
+  to([.126,-.197,-.462,-.318,1.215,-.182],rush*carry);
+  add([.012*Math.sin(ph-.34),-.0056*c2-.0029*Math.cos(ph),.009*Math.cos(ph),
+       .019*c2,.027*Math.sin(ph-.26),.023*Math.sin(ph-.32)],beat*(1+.18*rush))
+ }else{
+  to(isS?[.092,-.150,-.250,.92,.34,.22]:kn?[.034,-.163,-.308,.59,-.85,-1.14]:[.082,-.145,-.270,.78,.30,.16],sm(poseS));to(isS?[.145,-.16,-.224,1.08,.27,-.07]:kn?[.103,-.204,-.273,.23,-.93,-.83]:[.140,-.150,-.285,1.02,.14,-.06],sm(poseT)*sm(poseS));
+ }
  if(drop)to([.012,-.128,-.394,.10,.02,.0],1);
  if(kn){
   // В движении рука проходит поперёк груди. На максимальной скорости нож уходит за край экрана.
@@ -176,7 +164,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
   add([.008,.004,.002,.015,.013,-.015],Math.sin(2*t)*(1-poseS));
   const pick=sm(1-w.sw)*sm(w.sw*3);add([-.105,.10,.028,.38,-.23,-.54],pick)
  }
- {const k=poseS*bobA,sg=lerp(1.07,1.52,poseT);pos[0]+=Math.sin(ph-.20)*.030*k*sg;pos[1]+=(-c2*.016-Math.cos(ph)*.018*poseT)*k*sg;pos[2]+=Math.cos(ph)*.024*k*sg;rot[0]+=(c2*.06+Math.cos(ph)*.16*poseT)*k;rot[1]+=Math.sin(ph-.25)*.121*k;rot[2]+=Math.sin(ph-.33)*.147*k*sg}
+ if(!longGun){const k=poseS*bobA,sg=lerp(1.07,1.52,poseT);pos[0]+=Math.sin(ph-.20)*.030*k*sg;pos[1]+=(-c2*.016-Math.cos(ph)*.018*poseT)*k*sg;pos[2]+=Math.cos(ph)*.024*k*sg;rot[0]+=(c2*.06+Math.cos(ph)*.16*poseT)*k;rot[1]+=Math.sin(ph-.25)*.121*k;rot[2]+=Math.sin(ph-.33)*.147*k*sg}
  if(P.slide>0)add(isS?[.045,-.012,.02,.10,.10,-.30]:[.055,-.004,.01,.12,.16,-.26],1-A);else if(P.air>.15&&!drop)add([-.006,.016,.012,.05,.02,.06],(1-A)*clamp(P.air*4,0,1));
  const ds=sm(1-w.sw);add([.03,-.27,.07,-.85,.28,.35],ds);lowK=damp(lowK,md==='mantle'?1:P.plate>0?.95:w.gren>0?.55:0,md==='mantle'?16:12,dt);add([.05,-.30,.08,-.55,.30,.45],lowK);add([.030,-.030,.020,.10,-.12,-.24],sm(HK.k)*(1-A));
  const wb=bobA*(1-poseS)*(1-A*.88),idl=1-A*.86;pos[0]+=s1*.0072*wb+Math.sin(t*1.1)*.0014*idl-swx*.0050*(1-A*.72);pos[1]+=-c2*.0052*wb+Math.sin(t*1.7)*.0018*idl-clamp(P.v.y,-9,7)*.0026*(1-A*.8)*(drop?.3:1)+swy*.0040*(1-A*.7);rot[2]+=s1*.018*wb-swx*.016*(1-A*.55);rot[1]+=-swx*.022*(1-A*.82)+s1*.010*wb;rot[0]+=swy*.020*(1-A*.82)+c2*.007*wb;
@@ -282,7 +270,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
  const lock=pistol&&w.empty&&q>0&&q<.78?sm((shotT+.005)/.018)*(1-sm((q-.771)/.029)):0;
  sl.position.set(0,0,pistol?Math.max(travel,lock,bp)*.032:0);
  VMD.pistol.pistol_hammer.rotation.x=pistol?-.6*Math.max(travel,lock,bp):0;
- const fl=w.fl>0&&!!g.mag;if(fl&&!w.fd){w.fd=1;muzzleFlash(A);w.fli=rand(.6,1.15);vflash.position.set(0,.02,isS?-.44:-.14).applyMatrix4(gunG.matrix).applyQuaternion(cam.quaternion)}if(!fl)w.fd=0;vflash.intensity=fl?.8*w.fli*Math.min(1,w.fl/.03):0;
+ const fl=w.fl>0&&!!g.mag;if(fl&&!w.fd){w.fd=1;muzzleFlash(A);w.fli=rand(.6,1.15);if(longGun)vflash.position.set(...MUZ.smg);else vflash.position.set(0,.02,isS?-.44:-.14);vflash.position.applyMatrix4(gunG.matrix).applyQuaternion(cam.quaternion)}if(!fl)w.fd=0;vflash.intensity=fl?.8*w.fli*Math.min(1,w.fl/.03):0;
  G.flashHold=Math.max(0,(G.flashHold||0)-dt);if(!G.flashHold)flash.intensity=fl?flash.intensity*Math.exp(-30*dt):0;
  // руки
  VMD.plate.visible=VMD.frag.visible=false;if(HK.k<=.02||air||md==='mantle')VMD.hook.visible=false;const gp=GP[w.cur],jit=k=>rand(-k,k);
@@ -304,7 +292,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
    setArm('L','sill',left,dt,.116);setArm('R','guard',right,dt,.13)
   }
   else if(md==='mantle'){const k=clamp(P.mant?.t||0,0,1),y=sm(k)*-.30;setArm('L','man',nud(VP.manL,0,y+.05,y*-.3),dt,.10);setArm('R','man',nud(VP.manR,0,y+.02,y*-.3),dt,.10)}
-  else{const elb=o=>{if(G.elb>0){const q=V3(1,0,0).applyQuaternion(o.q);o.e=(o.e||V3(0,-.6,.1)).clone().lerp(o.p.clone().addScaledVector(q,-.40),Math.min(1,G.elb*1.4))}return o};setArm('R',w.cur,elb(inGun(boltHand||gp.R)),dt,.10);const pk=poseS>.4&&poseT>.4||kn&&poseS>.3;
+  else{const elb=o=>{if(G.elb>0){const q=V3(1,0,0).applyQuaternion(o.q);o.e=(o.e||V3(0,-.6,.1)).clone().lerp(o.p.clone().addScaledVector(q,-.40),Math.min(1,G.elb*1.4))}return o};setArm('R',w.cur,elb(inGun(boltHand||gp.R)),dt,.10);const pk=!longGun&&poseS>.4&&poseT>.4||kn&&poseS>.3;
    if(HK.k>.02&&hookHands(dt));else if(w.gren>0){const k=1-w.gren/.75,th=k>.46;const o_=th?{p:V3(lerp(-.09,.02,sm((k-.46)/.18)),lerp(.06,-.42,sm((k-.52)/.42)),lerp(-.22,-.50,sm((k-.46)/.14))),q:qFD([.25,lerp(.95,-.5,sm((k-.46)/.22)),lerp(-.1,-.9,sm((k-.46)/.16))],[-.35,.25,.9]),c:FC.open,e:V3(-.34,-.40,.10)}:{p:V3(-.13,lerp(-.36,.05,sm(k/.32)),lerp(-.30,-.24,sm((k-.2)/.2))),q:qFD([.35,.90,-.15],[-.80,.20,.58]),c:FC.mag,e:V3(-.36,-.46,.06)};setArm('L',th?'thr':'fr',o_,dt,.07);VMD.frag.visible=!th;VMD.frag.position.set(.088,-.030,.0).applyQuaternion(ARM.L.q).add(ARM.L.p)}
    else if(w.bash>0&&!(A>.3)){const k=1-w.bash/.42,s=sm(k/.14)*(1-sm((k-.45)/.55));setArm('L','bash',nud(VP.bashL,0,-.10*(1-s),.10*(1-s)-.06*s),dt,.06)}
    else if(q>0)setArm('L','rel',inGun(hL),dt,.085);
@@ -319,6 +307,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
     const hold=inGun(gp.L);
     if(isS){
      hold.e=V3(-.268,-.38,.01).lerp(V3(-.402,-.16,-.142),A);
+     if(longGun)hold.e.lerp(V3(-.294,-.436,-.17),sm(poseS)*(1-A));
     }
     setArm('L','hold',elb(hold),dt,.18)
    }}}
@@ -337,7 +326,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
  if(o?.lens)o.lens.material.uniforms.k.value=sm((A-.35)/.5)*(boltHand?1-sm(primaryModels[primaryLook].bolt.rotation.z/.80):1);
  if(scopeOn){
   const dist=Math.abs(o.z+o.rear),fr=o.radius/dist/Math.tan(vcam.fov*D2/2);
-  scam.fov=2*Math.atan(fr*Math.tan(bf*D2/2)/o.zoom)/D2;
+  scam.fov=2*Math.atan(fr*Math.tan(bf*D2/2)*SCOPE_MARGIN/o.zoom)/D2;
   scam.position.copy(cam.position);scam.quaternion.copy(cam.quaternion);scam.updateProjectionMatrix();scam.updateMatrixWorld()
  }
  // общий свет для рук: небо, тень, помещение

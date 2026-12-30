@@ -55,6 +55,12 @@ const GRAPHICS=(()=>{
   comp.sf=1;resize();displaySize();
  }
  function displaySize(){
+  // Разрешение второй камеры ограничено размером видимой линзы, с запасом
+  // на движение оружия. Перевыделяем ресурсы только при смене размера.
+  const size=clamp(Math.ceil(R.domElement.height*.88/64)*64,448,1280);
+  const samples=Math.min(cfg.msaa===4?2:cfg.msaa,cap.maxSamples||4);
+  if(scopeRT.samples!==samples){scopeRT.dispose();scopeRT.samples=samples}
+  scopeRT.setSize(size,size);
   const el=$('gfxSize');
   if(el)el.textContent=R.domElement.width+' × '+R.domElement.height;
  }

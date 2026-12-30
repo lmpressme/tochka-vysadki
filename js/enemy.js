@@ -37,6 +37,7 @@ function mkEnemy(){const e={on:false,j:{},vj:{},g:new T.Group(),mats:[],i:EN.len
  e.gun=new T.Group();e.gunCache={};e.bodyMatCount=e.mats.length;e.g.add(e.gun);e.chute=G.mkChute();e.g.add(e.chute);scene.add(e.g);e.g.visible=false;EN.push(e);return e}
 const _gq=new T.Quaternion(),_rx=new T.Quaternion();
 function pose(e,dt){if(e.car){sitPose(e);return}
+ if(e.net && e.slideK>0 && e.st==='hunt'){poseSlide(e,dt);return}
  if(e.net && e.proneK>.001 && e.st!=='chute' && e.st!=='down'){poseProne(e,dt);return}
  const f=V3(-Math.sin(e.yaw),0,-Math.cos(e.yaw)),r=V3(Math.cos(e.yaw),0,-Math.sin(e.yaw)),U=V3(0,1,0),J=e.j,p=e.p,at=(x,y,z)=>p.clone().addScaledVector(r,x).addScaledVector(U,y).addScaledVector(f,z),S=SLEN,sp=e.spd,cr=e.crouch;e.pO={hands:{},feet:{},look:e.look};
  if(e.st==='down'){const w=Math.sin(e.ph*1.2),k=sm(e.stT/.55),y=(a,b)=>lerp(a,b,k);J.pelvis.copy(at(w*.03,y(.95,.24),y(0,-.18)));J.chest.copy(at(w*.02,y(1.4,.34),y(.05,.28)));J.head.copy(at(w*.03,y(1.65,.47),y(.09,.50)));J.shL.copy(at(-.215,y(1.36,.31),.26+w*.03));J.shR.copy(at(.215,y(1.36,.31),.26-w*.03));J.haL.copy(at(-.26,y(1,.06),.50+w*.12));J.haR.copy(at(.26,y(1,.06),.50-w*.12));J.elL=ik(J.shL,J.haL,S.a1,S.a2,r.clone().negate().addScaledVector(U,.5));J.elR=ik(J.shR,J.haR,S.a1,S.a2,r.clone().addScaledVector(U,.5));J.hipL.copy(J.pelvis).addScaledVector(r,-.105);J.hipR.copy(J.pelvis).addScaledVector(r,.105);J.ftL.copy(at(-.18,.13,y(-.1,-.98)+w*.07));J.ftR.copy(at(.16,.13,y(-.1,-.93)-w*.07));J.knL=ik(J.hipL,J.ftL,S.l1,S.l2,r.clone().negate().addScaledVector(U,-.5));J.knR=ik(J.hipR,J.ftR,S.l1,S.l2,r.clone().addScaledVector(U,-.5));
@@ -69,7 +70,7 @@ function pose(e,dt){if(e.car){sitPose(e);return}
  for(const[h,s]of[['L',-1],['R',1]]){const g=GP.smg[h];J['ha'+h].copy(g.p).applyQuaternion(e.gun.quaternion).add(e.gun.position);J['el'+h]=ik(J['sh'+h],J['ha'+h],S.a1,S.a2,r.clone().multiplyScalar(s*(s>0?lerp(.65,.42,A):.35)).addScaledVector(U,-1).addScaledVector(f,-.1));e.pO.hands[h]={q:e.gun.quaternion.clone().multiply(g.q)}}}
 const gaitT=sp=>clamp(1.02-sp*.115,.52,.98);
 function gunAt(e,p,d,u){_z.copy(d).normalize().negate();_y.copy(u).addScaledVector(_z,-u.dot(_z)).normalize();_x.crossVectors(_y,_z);e.gun.quaternion.setFromRotationMatrix(_mA.makeBasis(_x,_y,_z));e.gun.position.copy(p)}
-function skin(e){const live=e.st!=='dead';setBones(e.B,e.j,live&&e.pO?e.pO:{});e.gun.visible=e.gunOn;e.chute.visible=e.st==='chute';if(e.st==='chute'&&e.fall)e.chute.visible=false;if(e.st==='chute'){e.chute.position.copy(e.p);e.chute.position.y+=1.5;e.chute.rotation.y=e.yaw;e.chute.rotation.z=Math.sin(G.t*1.3+e.i)*.05}}
+function skin(e){if(e.contact||e.slideK>0)slideContact(e);const live=e.st!=='dead';setBones(e.B,e.j,live&&e.pO?e.pO:{});e.gun.visible=e.gunOn;e.chute.visible=e.st==='chute';if(e.st==='chute'&&e.fall)e.chute.visible=false;if(e.st==='chute'){e.chute.position.copy(e.p);e.chute.position.y+=1.5;e.chute.rotation.y=e.yaw;e.chute.rotation.z=Math.sin(G.t*1.3+e.i)*.05}}
 const CAPS=[['pelvis','chest',.19,'body'],['shL','elL',.07,'arm'],['shR','elR',.07,'arm'],['elL','haL',.06,'arm'],['elR','haR',.06,'arm'],['hipL','knL',.10,'leg'],['hipR','knR',.10,'leg'],['knL','ftL',.08,'leg'],['knR','ftR',.08,'leg'],['shL','shR',.13,'body']];
 function hitEnemy(e,o,d,max){{const x=e.j.pelvis.x-o.x,y=e.j.pelvis.y-o.y,z=e.j.pelvis.z-o.z,t=x*d.x+y*d.y+z*d.z;if(x*x+y*y+z*z-t*t>2.6)return null}let b=null;const w=V3();const c=w.subVectors(e.j.head,o);c.y+=.03;const t=c.dot(d);if(t>0&&t<max&&c.addScaledVector(d,-t).length()<.155)b={t:t-.1,part:'head',e};for(const[a,q,r,part]of CAPS){const A=e.j[a],u=V3().subVectors(e.j[q],A),v=V3().subVectors(A,o),B=d.dot(u),C=u.dot(u),D=d.dot(v),E_=u.dot(v),den=C-B*B;let s=den<1e-6?0:clamp((B*D-E_)/den,0,1),tt=B*s+D;if(tt<0||tt>max)continue;const x=v.addScaledVector(u,s).addScaledVector(d,-tt).length();if(x<r&&(!b||tt-r<b.t-.02))b={t:tt-r*.8,part,e}}if(b)b.p=o.clone().addScaledVector(d,b.t);return b}
 /* --- стороны и цели --- */
@@ -77,7 +78,7 @@ const foe=(a,b)=>a!==b&&!(a.team&&a.team===b.team),inPlay=a=>a===P?P.mode!=='dea
 const HOUSES=WORLD.houses,inHouse=(x,z)=>HOUSES.some(h=>x>h[0]&&x<h[2]&&z>h[1]&&z<h[3]);
 /* --- тело под бойца: свободное, самое старое мёртвое или новое --- */
 function body(b){let e=EN.find(x=>!x.on);const dead=EN.filter(x=>x.on&&x.st==='dead');if(!e&&dead.length>=8)e=dead.sort((a,c)=>c.stT-a.stT)[0];if(!e)e=mkEnemy();
- Object.assign(e,{on:true,st:'hunt',bot:b,id:b.id,name:b.name,lvl:b.lvl||rand(3,90)|0,team:b.team||0,net:b.net||null,p:V3(),yaw:rand(6.28),spd:0,ph:rand(1),crouch:0,prone:false,proneK:0,crT:0,hp:100,ar:pick([50,100,100,150]),see:0,react:rand(.32,.62),aimK:0,burst:0,cd:0,pause:.5,strafe:1,stT:0,strT:0,gunOn:true,lost:9,mv:null,look:null,kick:0,flinch:0,land:0,hy:0,vy:-7,step:0,sleep:0,pool:0,spotted:0,tgt:null,vis:false,losT:0,meshTarget:null,meshSince:0,lp:null,seen:0,alert:0,path:null,pi:0,pT:0,goal:null,goalT:0,heard:null,kb:null,stun:0,flag:0,prot:0,car:null,seat:0,fall:0,buf:null,fr:0,ac:0,tA:1,lgT:0});
+ Object.assign(e,{on:true,st:'hunt',bot:b,id:b.id,name:b.name,lvl:b.lvl||rand(3,90)|0,team:b.team||0,net:b.net||null,kit:null,operator:null,mask:false,helmet:true,sliding:false,slideK:0,slidePhase:0,slideStart:null,slideDir:null,p:V3(),yaw:rand(6.28),spd:0,ph:rand(1),crouch:0,prone:false,proneK:0,crT:0,hp:100,ar:pick([50,100,100,150]),see:0,react:rand(.32,.62),aimK:0,burst:0,cd:0,pause:.5,strafe:1,stT:0,strT:0,gunOn:true,lost:9,mv:null,look:null,kick:0,flinch:0,land:0,hy:0,vy:-7,step:0,sleep:0,pool:0,spotted:0,tgt:null,vis:false,losT:0,meshTarget:null,meshSince:0,lp:null,seen:0,alert:0,path:null,pi:0,pT:0,goal:null,goalT:0,heard:null,kb:null,stun:0,flag:0,prot:0,car:null,seat:0,fall:0,buf:null,fr:0,ac:0,tA:1,lgT:0});
  setEnemyGun(e,primaryIds[Math.abs((e.id||0)|0)%primaryIds.length]);
  kitTint(e);b.e=e;e.g.visible=true;return e}
 function dropIn(b,p){const e=body(b);e.p.copy(p);e.p.y+=40+rand(16);e.st='chute';play('chute',{v:.8,pos:p.clone().setY(p.y+16),max:200,far:1});return e}
@@ -220,8 +221,8 @@ function botShoot(e,a,t,dist){
  for(let i=-1;i<EN.length;i++){
   const q=i<0?P:EN[i];
   if(q===e||!foe(e,q)||(i<0?P.mode==='dead'||P.mode==='spec':!q.on||q.st==='dead'))continue;
-  if(q.net&&q.proneK>.001&&q.st==='hunt'){
-   // У сетевого бойца при переходе в положение лёжа голова смещается вперёд.
+  if(q.net&&(q.proneK>.001||q.slideK>0)&&q.st==='hunt'){
+   // При подкате и ползании проверяем те же суставы, которые видит стрелок.
    const hit=hitEnemy(q,o,d,b?Math.min(lim,b.tt):lim);
    if(hit&&(!b||hit.t<b.tt))b={q,tt:hit.t,hd:hit.part==='head'};
    continue;

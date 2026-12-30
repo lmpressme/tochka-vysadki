@@ -1,203 +1,157 @@
-/* Настройки. Панель прокручивается независимо от вкладок и клавиши возврата. */
-#menu[data-p=set] {
-  justify-content:center;
-  background:linear-gradient(90deg,#070d10f7 0%,#0b1013ed 48%,#0a1014b0 74%,#0a101437);
-  overflow:hidden;
+/* Один и тот же экран открывается из лобби и по Esc во время матча. */
+#menu[data-p=set]{
+ --side:5vw;--rail:min(22.4vw,39.85vh);--space:1.8vw;
+ --font:"Deck Roboto",Arial,sans-serif;--ice:#92defe;--gold:#ffd192;
+ --size:clamp(13px,min(2.07vh,1.4vw),31px);
+ --line:#b7d6e226;--glass:linear-gradient(106deg,#13191fdf,#171b20bb);
+ --dots:radial-gradient(#b6dafa1e .58px,transparent .92px) 0 0/3px 3px;
+ justify-content:initial;padding:19.95vh 0 0;overflow:hidden;
+ background:linear-gradient(90deg,#090d12be,#0c111846 63%,#070b0f8f),linear-gradient(0deg,#0a0c0d83,transparent 84%);
+ -webkit-font-smoothing:antialiased
 }
-#set {
-  --line:#cbe3e32f;
-  --gold:#ffd21f;
-  --soft:#b8c7c9;
-  --label-width:38%;
-  width:min(100%,790px);
-  height:min(100%,690px);
-  min-height:0;
-  grid-template-columns:minmax(0,1fr);
-  grid-template-rows:auto auto minmax(0,1fr) auto;
-  font-size:22px;
-  color:#e6eeee;
+#menu[data-p=set] #set{
+ --label-width:39%;--out:4.4em;--gap:1em;
+ width:100%;height:100%;min-height:0;min-width:0;
+ display:grid;grid-template-columns:var(--side) var(--rail) var(--space) minmax(0,1fr) var(--side);
+ grid-template-rows:auto minmax(0,1fr) 4.4vh 6.45vh;
+ font:400 var(--size)/1.2 var(--font);color:#dce4e7;font-variant-numeric:tabular-nums
 }
-#set[data-tab=controls] {width:min(100%,1000px)}
-#stl {
-  font-size:clamp(44px,5vw,68px);
-  font-weight:800;
-  letter-spacing:-.015em;
-  line-height:.97;
-  margin-bottom:24px;
-  color:white;
+#set [hidden]{display:none!important}
+#set #stl{
+ grid-column:2;grid-row:1;text-transform:uppercase;font-variation-settings:"wdth" 92;
+ font-weight:310;font-size:1.76em;letter-spacing:.025em;color:#bdd7e3;
+ text-shadow:0 2px 5px #071016;line-height:1.1;padding:.12em 0 .48em;margin:0
 }
-#settingsTabs {
-  display:flex;
-  gap:clamp(20px,3vw,44px);
-  border-bottom:1px solid #cbe3e341;
+#set #settingsTabs{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:1.25vh}
+#set #settingsTabs button{
+ display:flex;align-items:center;gap:.73em;width:100%;height:8.5vh;min-height:30px;
+ position:relative;cursor:pointer;border:none;background:var(--glass);padding:0 .86em;
+ color:#a6c1cb;text-transform:uppercase;letter-spacing:.01em;
+ font:410 1.17em/1 var(--font);font-variation-settings:"wdth" 90;text-align:left
 }
-#settingsTabs button {
-  display:inline-flex;
-  gap:9px;
-  align-items:center;
-  cursor:pointer;
-  position:relative;
-  padding:3px 2px 12px;
-  color:var(--soft);
-  background:none;
-  border:none;
-  font:inherit;
-  font-size:24px;
-  font-weight:600;
-  line-height:1;
+#set #settingsTabs button[aria-selected=true],#set .sg input:checked+b,
+#set #graphicsControls .gfxPresets button[aria-pressed=true]{
+ background:linear-gradient(0deg,#3073a35e,#20416318 60%,#32628556),var(--dots),#101c29d9;
+ box-shadow:inset 0 1px 1px #7bc7fcdb,inset 0 -1px 1px #86d3ffff,inset 0 0 17px #2896e14f,0 0 14px #409bdd32;
+ color:var(--ice);font-weight:610;text-shadow:0 1px 5px #196288
 }
-#settingsTabs button:hover {color:#fff}
-#settingsTabs button[aria-selected=true] {color:var(--gold)}
-#settingsTabs button[aria-selected=true]::after {
-  content:"";
-  position:absolute;
-  height:3px;
-  left:0;
-  right:0;
-  bottom:-1px;
-  background:currentColor;
+#set #settingsTabs button[aria-selected=true]:after{
+ content:"";margin-left:auto;border-top:1px solid;border-right:1px solid;
+ width:.35em;height:.35em;transform:rotate(45deg)
 }
-#settingsTabs svg {width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#settingsPanels {
-  min-height:0;
-  overflow-y:auto;
-  overscroll-behavior:contain;
-  scrollbar-width:thin;
-  scrollbar-color:#cbd8dc61 #9fb4bf12;
-  padding:18px 8px 12px 1px;
+#set #settingsTabs svg{width:1.18em;height:1.18em;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#set #settingsPanels{
+ grid-column:4;grid-row:1/3;min-height:0;min-width:0;align-self:start;max-height:100%;
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#9bd4ed8f #18242e88;scrollbar-width:thin;
+ background:var(--glass);backdrop-filter:blur(9px);clip-path:polygon(.97em 0,100% 0,100% 100%,0 100%,0 .97em)
 }
-#settingsPanels::-webkit-scrollbar {width:5px}
-#settingsPanels::-webkit-scrollbar-thumb {background:#cbd8dc61}
-#set [role=tabpanel]>h3 {
-  color:var(--gold);
-  font-size:22px;
-  font-weight:650;
-  margin:20px 0 5px;
+#set #settingsPanels::-webkit-scrollbar{width:5px}
+#set #settingsPanels::-webkit-scrollbar-thumb{background:#9bd4ed8f}
+#set [role=tabpanel]>h3,#set .gfxCaption{
+ display:flex;align-items:center;justify-content:space-between;
+ background:linear-gradient(100deg,#c2e4f125,#8cbada09);min-height:5.35vh;
+ font-size:1.12em;font-weight:420;color:var(--ice);padding:.42em 1.15em;
+ margin:0;border-bottom:1px solid var(--line)
 }
-#set [role=tabpanel]>h3:first-child {margin-top:0}
-.settingsRow {
-  display:grid;
-  align-items:center;
-  grid-template-columns:var(--label-width) minmax(0,1fr) 76px;
-  column-gap:16px;
-  min-height:60px;
-  padding:7px 0;
-  border-bottom:1px solid var(--line);
+#set .gfxCaption #gfxTitle{font:inherit;color:inherit}
+#set #gfxSize{color:#d2dce2;font:440 .79em var(--font)}
+#set .settingsRow,#set #graphicsControls .gfxGrid{
+ display:grid;grid-template-columns:var(--label-width) minmax(0,1fr) var(--out);
+ align-items:center;column-gap:var(--gap);padding:.72em 1.3em;min-height:8.15vh;border-bottom:1px solid var(--line)
 }
-.settingsRow .sg,.settingsSwitch {grid-column:2/-1}
-.settingsRow .sg b {font-size:.94em;padding:6px 17px}
-.settingsRow input[type=range] {width:100%;accent-color:var(--gold);cursor:pointer}
-.settingsRow output {font-variant-numeric:tabular-nums;text-align:right;color:#fff;font-weight:650}
-#set #sName {
-  width:min(100%,248px);
-  grid-column:2/-1;
-  background:#0a1114b3;
-  border:1px solid #cfdbde55;
-  font:inherit;
-  padding:6px 11px;
-  user-select:text;
-  -webkit-user-select:text;
-  color:white;
+#set .settingsRow:hover,#set #klist>div:hover{background:#b3d8ee0d}
+#set .settingsRow .sg,#set .settingsSwitch,#set #sName{grid-column:2/-1}
+#set .settingsRow .sg{display:flex;gap:.32em;align-items:stretch}
+#set .sg label{flex:1;display:flex}
+#set .sg b,#set #graphicsControls .gfxPresets button,#set #listenVoice,#set #klist button{
+ width:100%;display:grid;place-items:center;text-align:center;background:#bcd6e20c;
+ border:1px solid #bcd6e237;font:440 .96em/1.14 var(--font);padding:.55em .42em;
+ color:#c7d6dc;cursor:pointer;margin:0
 }
-#set #sName::placeholder {color:#b0bdbf}
-.settingsSwitch {display:inline-flex;gap:13px;align-items:center;cursor:pointer;justify-self:start;color:#ced9d8;font-size:.94em}
-.settingsSwitch input {
-  appearance:none;
-  position:relative;
-  width:44px;
-  height:22px;
-  background:#49575b;
-  flex:none;
-  border:0;
-  cursor:pointer;
+#set #settingsTabs button:hover,#set #graphicsControls .gfxPresets button:hover,#set .sg label:hover b,
+#set #listenVoice:hover,#set #klist button:hover,#set #settingsFooter button:hover{background-color:#668fab4f;color:white}
+#set #listenVoice{width:2.6em;color:var(--ice)}
+#set #listenVoice.playing{color:var(--gold);background:#e5a84b2e}
+#set .settingsRow output,#set #graphicsControls .gfxGrid output{text-align:right;color:var(--ice);font-weight:500}
+#set #sName,#set #graphicsControls .gfxGrid select{
+ background:#10181f9c;border:1px solid #c2dce44a;border-radius:0;
+ width:100%;font:inherit;padding:.42em .69em;min-width:0;color:#fff
 }
-.settingsSwitch input::after {
-  content:"";
-  width:16px;
-  height:16px;
-  background:white;
-  position:absolute;
-  left:3px;
-  top:3px;
-  transition:transform .12s;
+#set #sName{user-select:text;-webkit-user-select:text}
+#set #sName::placeholder{color:#a3bac5}
+#set #graphicsControls select option{background:#161c22}
+#set .settingsSwitch{display:inline-flex;gap:.78em;align-items:center;cursor:pointer;justify-self:start}
+#set input[type=checkbox],#set #graphicsControls input[type=checkbox]{
+ appearance:none;cursor:pointer;position:relative;margin:0;flex:none;
+ width:1.12em;height:1.12em;background:#131c26;border:1px solid #c9dae89c;font-size:1em
 }
-.settingsSwitch input:checked {background:var(--gold)}
-.settingsSwitch input:checked::after {transform:translateX(22px);background:#10140b}
-#kb .settingsRow {min-height:42px;grid-template-columns:var(--label-width) minmax(0,1fr) 60px}
-#settingsHint {font-size:19px;color:var(--soft);margin:10px 0 6px}
-#klist {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-template-rows:repeat(var(--key-rows),auto);
-  grid-auto-flow:column;
-  gap:0 clamp(20px,3vw,48px);
-  font-size:19px;
-  line-height:1.08;
+#set input[type=checkbox]:checked,#set #graphicsControls input[type=checkbox]:checked{
+ background:#98daf8;box-shadow:inset 0 0 0 2px #172530;border-color:#b9e6fd
 }
-#klist>div {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  border-bottom:1px solid var(--line);
-  padding:4px 5px 4px 0;
+#set .settingsSwitch input[type=checkbox]{width:2.35em;height:1.23em}
+#set .settingsSwitch input:after{content:"";position:absolute;left:.16em;top:50%;width:.82em;height:.82em;background:#b7c6ce;transform:translateY(-50%)}
+#set .settingsSwitch input:checked:after{left:auto;right:.16em;background:#11202b}
+#set .settingsSwitch input[type=checkbox]:checked{box-shadow:none}
+#set input[type=range],#set #graphicsControls input[type=range]{
+ appearance:none;width:100%;min-width:0;height:1.84em;cursor:pointer;accent-color:var(--ice);margin:0;
+ background:linear-gradient(90deg,#91d4f3 0 var(--fill,0%),#bdd7e642 var(--fill,0%) 100%) center/100% 3px no-repeat
 }
-#klist button {
-  font:inherit;
-  font-weight:700;
-  border:1px solid #d7e4e559;
-  background:#e1ecef18;
-  color:white;
-  min-width:62px;
-  padding:3px 12px;
-  cursor:pointer;
-  overflow-wrap:anywhere;
-  max-width:47%;
-  flex:none;
+#set input[type=range]::-webkit-slider-thumb{appearance:none;width:.6em;height:1.12em;background:#d1edfd;box-shadow:0 0 7px #71b5de74}
+#set #graphicsControls .gfxPresets{gap:.32em;margin:1.05vh 1.3em .8vh;grid-template-columns:repeat(4,minmax(0,1fr))}
+#set #graphicsControls .gfxPresets button{padding:.53em .25em}
+#set #graphicsControls .gfxGrid{grid-template-columns:var(--label-width) minmax(0,1fr);font:inherit;row-gap:.2em;padding-block:.4em}
+#set #graphicsControls .gfxGrid>div:has(output){grid-template-columns:minmax(0,1fr) var(--out);gap:var(--gap)}
+#set #graphicsControls .gfxGrid select{width:calc(100% - var(--out) - var(--gap));cursor:pointer;padding:.27em .6em}
+#set #graphicsControls .gfxGrid>div,#set .gfxLighting label{gap:.62em;min-height:2.02em}
+#set #graphicsControls .gfxGrid .gfxLighting{gap:.2em 1.4em}
+#set #settingsGraphics .settingsRow,#set #kb .settingsRow{padding-block:.25em;min-height:5.14vh}
+#set #settingsHint{font-size:.89em;color:#b8cbd3;padding:.8em 1.43em}
+#set #klist{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--key-rows),auto);
+ grid-auto-flow:column;gap:0 2em;padding:0 1.38em .65em;font-size:.9em
 }
-#klist button:hover {background:#ffffff36}
-#klist button.on {color:#111;background:var(--gold);border-color:var(--gold)}
-#settingsFooter {display:flex;gap:15px;align-items:center;border-top:1px solid #cbe3e341;padding-top:16px}
-#settingsFooter button {font-size:22px;padding:8px 21px;line-height:1.15;flex:none}
-#settingsFooter #bck {display:flex;gap:11px;align-items:center}
-#settingsFooter kbd {font:600 16px/1 "Sofia Sans Extra Condensed",sans-serif;color:#161d1e;background:#e1e9e8;border-radius:2px;padding:3px 6px}
-#set:not([data-tab=controls]) #krst,#set:not([data-tab=controls]) #kmsg {display:none}
-#kmsg {font-size:18px;color:var(--gold);line-height:1.1}
-@media(max-height:815px) {
-  #menu[data-p=set] {padding:3.5vh 5vw}
-  #stl {font-size:52px;margin-bottom:17px}
-  #settingsPanels {padding-top:12px}
-  #set [role=tabpanel]>h3 {margin-top:14px}
-  .settingsRow {min-height:51px}
-  #klist {font-size:18px}
-  #klist>div {padding-block:3px}
-  #settingsFooter {padding-top:12px}
+#set #klist>div{display:flex;justify-content:space-between;align-items:center;gap:.68em;border-top:1px solid var(--line);padding:.29em .15em .29em 0}
+#set #klist button{flex:none;min-width:4.4em;max-width:47%;width:auto;padding:.29em .52em;overflow-wrap:anywhere;color:#cce8f3}
+#set #klist button.on{color:var(--gold);border-color:#f5c481bc;background:#6845218c}
+#set #settingsFooter{
+ grid-column:1/-1;grid-row:4;display:flex;align-items:center;gap:1.5em;
+ background:#0d0e10cd;color:#bfc9cd;font-size:max(.82em,11px);padding:0 var(--side)
 }
-@media(max-height:650px),(max-width:930px) {
-  #menu[data-p=set] {padding:2.8vh 5vw}
-  #set {font-size:19px}
-  #stl {font-size:40px;margin-bottom:12px}
-  #settingsTabs button {font-size:21px;gap:7px;padding-bottom:8px}
-  #settingsTabs svg {width:19px;height:19px}
-  #settingsPanels {padding-top:9px;padding-bottom:7px}
-  #set [role=tabpanel]>h3 {font-size:20px;margin:10px 0 2px}
-  .settingsRow,#kb .settingsRow {min-height:42px;column-gap:12px;padding:4px 0;grid-template-columns:var(--label-width) minmax(0,1fr) 64px}
-  .settingsRow .sg b {padding:4px 13px}
-  #set #sName {padding:4px 9px;max-width:216px}
-  #settingsHint {font-size:17px;margin:7px 0 3px}
-  #klist {font-size:17px}
-  #klist>div {gap:8px}
-  #klist button {min-width:51px;padding:3px 6px}
-  #settingsFooter {gap:10px;padding-top:9px}
-  #settingsFooter button {font-size:19px;padding:6px 15px}
-  #kmsg {font-size:16px}
+#set #settingsFooter button{display:flex;align-items:center;gap:.55em;height:100%;padding:0 .6em;background:none;border:none;font:inherit;color:inherit;cursor:pointer;flex:none}
+#set #settingsFooter kbd{font:520 .88em var(--font);border:1px solid #acc1cc9c;border-radius:2px;padding:.07em .33em;color:#dae4eb}
+#set #settingsFooter #krst{color:var(--gold)}
+#set:not([data-tab=controls]) #settingsFooter #krst,#set:not([data-tab=controls]) #kmsg{display:none}
+#set[data-more] #settingsFooter:not(:has(#kmsg:not(:empty)))::after{
+ content:"Прокрутить вниз   ↓";margin-left:auto;color:var(--ice);white-space:nowrap
 }
-@media(max-width:680px) {
-  #settingsTabs {justify-content:space-between;gap:4px}
-  #settingsTabs svg {display:none}
-  #settingsTabs button {font-size:19px}
-  #set .settingsRow {grid-template-columns:1fr 65px;row-gap:6px;padding:8px 0}
-  #set .settingsRow>:first-child,#set .settingsRow .sg,#set .settingsSwitch,#set #sName {grid-column:1/-1}
-  #klist {grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
-  #settingsFooter {flex-wrap:wrap}
+#set #kmsg{color:var(--gold);font-size:.94em}
+#menu[data-p=set] #set :focus-visible{outline:1px solid #baeafe;outline-offset:-2px}
+@media(max-aspect-ratio:8/5),(max-height:630px){
+ #menu[data-p=set]{--side:3.7vw;--rail:24vw}
+ #menu[data-p=set] #set{--label-width:37%;--gap:.85em;--out:3.8em}
+ #set #klist{gap:0 1.25em}
+}
+@media(max-width:960px),(max-aspect-ratio:4/3){
+ #menu[data-p=set]{--side:2.6vw}
+ #set #graphicsControls .gfxGrid .gfxLighting{gap:0 1em}
+ #set #graphicsControls .gfxGrid>div,#set .gfxLighting label{font-size:1em}
+ #set #klist{font-size:.94em}
+}
+@media(max-width:735px),(max-aspect-ratio:1/1){
+ #menu[data-p=set]{--side:2vw}
+ #menu[data-p=set] #set{grid-template-rows:auto minmax(0,1fr) 1.5vh minmax(6.45vh,auto)}
+ #set #stl,#set #settingsTabs svg,#set #settingsTabs button:after{display:none}
+ #set #settingsTabs{grid-column:2/5;grid-row:1;flex-direction:row;gap:2px;margin-bottom:1vh}
+ #set #settingsTabs button{padding:.2em;justify-content:center;font-size:.89em;height:5vh}
+ #set #settingsPanels{grid-column:2/5;grid-row:2}
+ #set #klist{display:block}
+ #set[data-more] #settingsFooter::after{display:none}
+ #set #settingsFooter{gap:.8em;flex-wrap:wrap}
+ #set #settingsFooter button{min-height:32px}
+}
+@media(max-width:535px){
+ #set .settingsRow,#set #graphicsControls .gfxGrid{padding-inline:.74em}
+ #set .settingsRow{grid-template-columns:1fr var(--out);gap:.45em;min-height:0}
+ #set .settingsRow>:first-child,#set .settingsRow .sg,#set .settingsSwitch,#set #sName{grid-column:1/-1}
+ #set #graphicsControls .gfxGrid select{width:100%}
 }

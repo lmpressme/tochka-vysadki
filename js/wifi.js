@@ -61,8 +61,14 @@ const WIFI=(()=>{
   if(local!==lan)$('nJoin').value='';
   local=lan;status('');render()
  }
+ function botTrack(n){
+  $('sBots').style.setProperty('--room-fill',100*n/Number($('sBots').max)+'%')
+ }
  function render(){
   const inRoom=NET.on;
+  const pill=document.querySelector('#deck .dLan');
+  if(pill)pill.textContent=local?'Wi-Fi':'Интернет';
+  botTrack(inRoom&&!NET.host&&NET.cfg?NET.cfg.bots:SET.bots);
   $('wifiTabs').hidden=inRoom;
   $('wifiTabs').querySelectorAll('button').forEach(b=>{
    b.setAttribute('aria-pressed',String(local===(b.id==='wifiTab')));b.disabled=busy
@@ -132,7 +138,7 @@ const WIFI=(()=>{
   const port=ep?.port||location.port;
   const address='http://'+ip+':'+port+'/?map='+N.cfg.map+'&room='+N.room+'&wifi=1';
   const value=local?address:(location.protocol==='file:'?SITE:location.origin+location.pathname.replace(/index\.html$/,''))+'?map='+N.cfg.map+'&room='+N.room+(web?'&p2p=1':'');
-  if(value!==label){$('nLink').value=label=value;$('wifiCopy').textContent='Копировать'}
+  if(value!==label){$('nLink').value=label=value;$('nLink').title=value;$('wifiCopy').textContent='Копировать'}
   $('nLinkLabel').textContent=local?'Ссылка для друзей в этой сети':'Ссылка для друга';
   $('wifiNote').hidden=!local;
   $('wifiNote').textContent=local&&/^127\./.test(ip)?'Подключись к Wi-Fi. Сейчас этот адрес работает только на твоём компьютере.':
@@ -199,6 +205,14 @@ const WIFI=(()=>{
   clear();NET.play=null;$('nJoin').value='';lobby('')
  }
  function init(){
+  // Группируем общие настройки матча, оставляя исходные поля и события.
+  const options=document.createElement('section');
+  options.id='roomOptions';
+  const title=document.createElement('h3');
+  title.textContent='Параметры матча';
+  options.append(title,$('nCfg'),$('nFf'),$('nGm'),$('nQ'));
+  $('nTk').after(options);
+  $('sBots').addEventListener('input',event=>botTrack(event.target.value));
   $('wifiTab').onclick=()=>select(true);$('internetTab').onclick=()=>select(false);
   $('nNew').onclick=()=>join(true);$('nEnt').onclick=()=>join();
   $('nJoin').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();join()}};

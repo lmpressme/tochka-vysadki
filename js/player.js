@@ -1,6 +1,6 @@
 /* ===== ИГРА: звук, игрок, оружие, враги, интерфейс ===== */
 const NAMES=['vortex','n1ghtowl','Kairo','ZeroTwo','maxwave','Driftin','Solace','Rook_7','lunarfox','Echo9','Blitz','NovaK','jaxon','Raze','K1TSU','Ghostline','AxelR','Onyx','sk8erboi','Tempest','MIKO','Vandal','hexa','Dune','Pulse','Nyx','ace_high','Koda','Frost','ViperX','Toxin','slate'];
-const SET=(()=>{const d={sens:1,fov:105,shift:'toggle',vol:1,blur:1,voice:1,auto:1,mode:'br',bots:16,ff:0,map:1,kit:'mc',talk:1};try{Object.assign(d,JSON.parse(localStorage.getItem('tv_set')||'{}'))}catch{}return d})(),saveSet=()=>{try{localStorage.setItem('tv_set',JSON.stringify(SET))}catch{}};
+const SET=(()=>{const d={sens:1,fov:105,shift:'toggle',vol:1,blur:1,voice:1,auto:1,mode:'br',bots:16,ff:0,map:1,kit:'swat',language:'ce',talk:1};try{Object.assign(d,JSON.parse(localStorage.getItem('tv_set')||'{}'))}catch{}return d})(),saveSet=()=>{try{localStorage.setItem('tv_set',JSON.stringify(SET))}catch{}};
 const G={tot:17,deaths:0,state:'load',t:0,time:0,ts:1,kills:0,downs:0,left:0,cash:0,xp:0,free:false,shots:0,hits:0,heads:0,spawnT:4,spawned:0,multi:0,multiT:0};
 /* --- ЗВУК --- */
 let AC,master,rvIn,rvOut,rvInG,rvOutG,windN;const BUF={};let SYN=null;
@@ -11,7 +11,7 @@ let windF,planeN;const REAL={};
 function loopNode(name){const g=AC.createGain();g.gain.value=0;g.connect(master);const st=()=>{if(!BUF[name]){setTimeout(st,300);return}const w=AC.createBufferSource();w.buffer=BUF[name][0];w.loop=true;w.connect(g);w.start()};st();return g}
 function audioInit(){if(AC){AC.resume();return}AC=new (window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});master=AC.createGain();const L=AC.createDynamicsCompressor();L.threshold.value=-3;L.knee.value=4;L.ratio.value=14;L.attack.value=.002;L.release.value=.14;const g=AC.createGain();g.gain.value=SET.vol;master.connect(L).connect(g).connect(AC.destination);G.mg=g;
  for(const[k,A]of Object.entries(window.REC||{})){REAL[k]=1;BUF[k]=A.map(s=>{const u=b64(s),i=new Int16Array(u.buffer),n=i.length>>1,b=AC.createBuffer(2,n,44100),l=b.getChannelData(0),r=b.getChannelData(1);for(let j=0;j<n;j++){l[j]=i[j*2]/32768;r[j]=i[j*2+1]/32768}return b})}if(SYN)mkBufs();mkPlates();mkPistolShots();
- for(const[k,A]of Object.entries(window.VOICE||{}))VO[k]=A.map(s=>{const i=new Int16Array(b64(s).buffer),b=AC.createBuffer(1,i.length,22050),d=b.getChannelData(0);for(let j=0;j<i.length;j++)d[j]=i[j]/32768;return b});
+ useVoice(SET.language);
  const ir=(len,dec,lp,pre)=>{const n=AC.sampleRate*len|0,b=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let y=0,z=0;for(let i=0;i<n;i++){const t=i/AC.sampleRate,q=lp*Math.exp(-t/dec*.5);y+=((Math.random()*2-1)-y)*q;z+=(y-z)*q;d[i]=t<pre?0:z*Math.exp(-t/dec)*Math.min(1,(t-pre)*90)}}const v=AC.createConvolver();v.buffer=b;return v};
  rvIn=ir(.7,.13,.6,.003);rvOut=ir(2.6,.5,.30,.03);rvInG=AC.createGain();rvOutG=AC.createGain();rvIn.connect(rvInG).connect(master);rvOut.connect(rvOutG).connect(master);rvInG.gain.value=0;rvOutG.gain.value=.5;windN=loopNode('wind');windF=loopNode('windfall');planeN=loopNode('plane')}
 /* звук из записи уже содержит помещение и громкость — он играет как есть; реверберация только для синтезированных и далёких */
@@ -54,7 +54,25 @@ function mkPistolShots(){
 function mkPlates(){const P_=BUF.plate,F=BUF.foley,C=(BUF.magin||[]).concat(BUF.boltgo||[]);if(!P_||P_.length<2)return;const O=[];for(let v=0;v<8;v++){const n=44100*1.02|0,b=AC.createBuffer(2,n,44100),mix=(src,at,from,len,g,r,fi=.012,fo=.06)=>{for(let c=0;c<2;c++){const d=b.getChannelData(c),s=src.getChannelData(Math.min(c,src.numberOfChannels-1)),m=len*44100/r|0,o=at*44100|0;for(let i=0;i<m&&o+i<n;i++){const x=from*44100+i*r,k=x|0;if(k+1>=s.length)break;const t=i/44100,e=Math.min(1,t/fi,(m-i)/44100/fo);d[o+i]+=(s[k]+(s[k+1]-s[k])*(x-k))*g*e}}},a=P_[v%2],z=P_[(v>>1)%2],r1=[.93,1.06,1,1.11,.96,1.03,.9,1.08][v],r2=[1.04,.92,1.09,.97,.88,1.12,1,.95][v],sp=.44+[0,.03,-.02,.05,.01,-.03,.04,.02][v];
   mix(a,0,0,sp*r1,.95,r1,.004,.07);if(F&&F.length)mix(F[v%F.length],[.05,.16,.10,.22,.02,.13,.19,.08][v],0,.34,[.55,.8,.4,.65,.9,.5,.7,.45][v],[1.1,.86,.95,1.2,1,.8,1.05,1.15][v],.02,.1);mix(z,sp-.04,.40,.62,1,r2,.03,.12);if(C.length&&v%3!==1)mix(C[v%C.length],sp+[.16,0,.21,.13,0,.18,.24,0][v],0,.16,.30,[.72,1,.8,.66,1,.76,.7,1][v],.002,.08);O.push(b)}BUF.plate=O;REAL.plate=1}
 /* голос героя: реплики из записи, рация щёлкает до и после; одна и та же фраза не повторяется подряд */
-const VO={};let voEnd=0,voP=0,voT=-9;function say(ev,p=1,ch=1,d=0){const L=VO[ev];if(!AC||!L||!SET.voice||Math.random()>ch)return;const t=AC.currentTime+d;if(t<voEnd+.15&&p<=voP||p<2&&G.t-voT<3.5)return;if(G.vs)hush(G.vs);voT=G.t;voP=p;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=pickN(L);g.gain.value=1.05;s.connect(g).connect(master);s.g=g;s.start(t+.07);voEnd=t+.07+s.buffer.duration;G.vs=s;play('rclick',{v:.30,d:d,rv:0});play('rclick',{v:.22,d:voEnd-AC.currentTime+.02,rv:0,r:.9})}
+const voiceBanks={};let VO={};
+function useVoice(language){
+ if(!AC)return;
+ if(!voiceBanks[language]){
+  const bank=language==='ru'?window.VOICE:window.VOICE_CE;
+  const clips={};
+  for(const [event,list] of Object.entries(bank))clips[event]=list.map(data=>{
+   const pcm=new Int16Array(b64(data).buffer),buffer=AC.createBuffer(1,pcm.length,22050);
+   const samples=buffer.getChannelData(0);
+   for(let i=0;i<pcm.length;i++)samples[i]=pcm[i]/32768;
+   return buffer;
+  });
+  voiceBanks[language]=clips
+ }
+ if(VO===voiceBanks[language])return;
+ if(G.vs)hush(G.vs);
+ VO=voiceBanks[language];voEnd=voP=0;voT=-9
+}
+let voEnd=0,voP=0,voT=-9;function say(ev,p=1,ch=1,d=0){const L=VO[ev];if(!AC||!L||!SET.voice||Math.random()>ch)return;const t=AC.currentTime+d;if(t<voEnd+.15&&p<=voP||p<2&&G.t-voT<3.5)return;if(G.vs)hush(G.vs);voT=G.t;voP=p;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=pickN(L);g.gain.value=1.05;s.connect(g).connect(master);s.g=g;s.start(t+.07);voEnd=t+.07+s.buffer.duration;G.vs=s;play('rclick',{v:.30,d:d,rv:0});play('rclick',{v:.22,d:voEnd-AC.currentTime+.02,rv:0,r:.9})}
 /* Изолированные начала, середины и хвосты очередей из записи.
    Промежутком управляют аудиочасы, фильтры общие для всех выстрелов одной модели. */
 const shotBuses=new Map();
@@ -424,13 +442,15 @@ function makePackingProps() {
         }
         fill('#453525',333,145,125,8);
         c.strokeStyle='#473623';c.lineWidth=4;c.strokeRect(319,39,153,134);
-        c.fillStyle='#443120';c.font='bold 28px monospace';c.fillText('LOT 81-04',48,418);
+        c.fillStyle='#443120';c.font='900 68px Arial';c.fillText(freightMark,46,348,412);
+        fill('#443120',48,369,412,5);
+        c.font='bold 28px monospace';c.fillText('LOT 81-04',48,418);
         c.font='17px monospace';c.fillText('FRAGILE   24 / 36',48,449);
       }
       if(f===0||f===2){
         c.save();c.translate(f===0?49:324,f===0?155:278);c.rotate(f===0?.031:-.052);
         fill('#44352988',1,3,145,128);fill('#d4ccb3',0,0,145,128);
-        fill('#45413a',6,7,133,22);c.fillStyle='#d5cdba';c.font='bold 15px monospace';c.fillText('D-3  /  1807',13,24);
+        fill('#45413a',6,7,133,22);c.fillStyle='#d5cdba';c.font='bold 19px Arial';c.fillText(freightMark,13,25,118);
         for(let x=11;x<133;x+=3+rr()*4)fill('#292823',x,77,1+rr()*3,34);
         for(let i=0;i<4;i++)fill('#57544d',10,39+i*8,34+rr()*35,3);
         fill('#292823',85,36,48,32);c.fillStyle='#d1c6ad';c.font='bold 28px monospace';c.fillText('03',92,61);
@@ -488,6 +508,8 @@ function makePackingProps() {
     }
     c.fillStyle='#282824';c.font='bold 19px monospace';c.fillText('UN 1A1 / 200 L',310,78);
     c.font='bold 15px monospace';c.fillText('LOT 381-09',311,98);
+    c.font='900 47px Arial';c.fillText(freightMark,274,209,234);
+    c.fillRect(275,223,230,3);
     c.strokeStyle='#302e28';c.lineWidth=2;c.strokeRect(303,56,174,52);
   });
   const drumMat=std({map:wornPaint,normalMap:TX.gmetal_n,vertexColors:true,roughness:.59,metalness:.24,envMapIntensity:.75});

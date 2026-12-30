@@ -64,8 +64,8 @@ function supplyCase(){
   }
   const sticker=canvas(512,256,(g,w,h)=>{
     g.fillStyle='#161713';g.fillRect(0,0,w,h);g.fillStyle='#c69b31';g.fillRect(9,9,494,90);
-    g.fillStyle='#161713';g.font='bold 51px Arial';g.fillText('CAUTION',22,74);
-    g.fillStyle='#ded6b6';g.font='bold 32px Menlo';g.fillText('S / 04   762913',20,148);
+    g.fillStyle='#161713';g.font='900 74px Arial';g.textAlign='center';g.fillText(freightMark,w*.5,73,464);g.textAlign='left';
+    g.fillStyle='#ded6b6';g.font='bold 34px Menlo, monospace';g.fillText('CAUTION  S / 04  762913',20,148,472);
     for(let i=0;i<95;i++)g.fillRect(20+i*5,168,1+(i*i%13)%4,65);
     g.fillStyle='#1d1f1acc';
     for(let i=0;i<380;i++){const x=(i*147)%509,y=(i*i*61)%253;g.fillRect(x,y,2+i%5,1+i%3)}
@@ -73,7 +73,7 @@ function supplyCase(){
   });
   const label=new T.Mesh(new T.PlaneGeometry(.105,.052),std({map:sticker}));
   label.position.set(.271,.117,.225);label.rotation.z=-.10;q.add(label);
-  const top=label.clone();top.position.set(0,.116,.21);top.rotation.set(-Math.PI/2,0,0);top.scale.setScalar(1.6);h.add(top);
+  const top=label.clone();top.position.set(0,.116,.21);top.rotation.set(-Math.PI/2,0,0);top.scale.setScalar(1.96);h.add(top);
   const outline=new T.Mesh(new T.BoxGeometry(.762,.409,.445),new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.BackSide,
     vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

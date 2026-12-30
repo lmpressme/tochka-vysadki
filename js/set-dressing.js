@@ -142,8 +142,15 @@ function buildSetDressing() {
       const h=p.getY(i+2)-p.getY(i);
       if(w<.72 || h<.38 || h>2.5 || Math.abs(n.getY(i))>.01) return;
       const x=(p.getX(i)+p.getX(i+2))*.5, y=p.getY(i), z=(p.getZ(i)+p.getZ(i+2))*.5;
-      if(Math.abs(x)>35 || Math.abs(z)>17) return;
       const yaw=Math.atan2(nx,nz);
+      // В ангаре краска лежит внутри рамы, по центру досок на длинных стенках.
+      if(x>27 && x<42 && z>32 && z<44 && Math.abs(nz)>.9){
+        const span=green?.75:.62, paint=green?0x99916b:0x9a764c;
+        label(x,y+h*.49,z+nz*.003,span,span*.43,yaw,id,paint);
+        label(x+w*.34*nz,y+h*.68,z+nz*.003,.128,.128,yaw,arrows,paint);
+        return;
+      }
+      if(Math.abs(x)>35 || Math.abs(z)>17) return;
       const face=(a,b,d,ww,hh,dd,t,swatch=grain)=>
         box(x+a*nz+d*nx,y+b,z-a*nx+d*nz,ww,hh,dd,t,0,yaw,0,swatch);
       if(green) {
@@ -165,9 +172,10 @@ function buildSetDressing() {
         face(0,h*.5,.016,.07,h-.126,.034,0xb78258,board);
       }
       if(h>.44 && w>.89 && rnd()<.68){
-        const ink=green?0xada786:0x473728;
-        const printed=rnd()<.68, a=(green?1:-1)*w*.18;
-        label(x+a*nz+nx*.004,y+h*.36,z-a*nx+nz*.004,printed?.269:.113,.11,yaw,printed?id:arrows,ink);
+        const ink=green?0xa19870:0x50301e;
+        const printed=rnd()<.68, a=green?0:-w*.24;
+        const span=printed?Math.min(w*(green?.51:.33),h*.87,.55):.113;
+        label(x+a*nz+nx*.004,y+h*.36,z-a*nx+nz*.004,span,printed?span*.44:.11,yaw,printed?id:arrows,ink);
       }
     });
   }
@@ -409,7 +417,7 @@ function buildSetDressing() {
         words('군 사 구 역','bold 70px "Apple SD Gothic Neo", sans-serif',ink,w/2,199,w-76);
         words('출 입 금 지','bold 67px "Apple SD Gothic Neo", sans-serif',ink,w/2,286,w-76);
       } else {
-        words('제 2 창 고','bold 74px "Apple SD Gothic Neo", sans-serif',ink,w/2,76,w-46);
+        words(freightMark,'900 78px Arial',ink,w/2,76,w-52);
         words('DEPOT   02','bold 39px Arial','#533429',w/2,143,w-92);
       }
       for(let i=0;i<140;i++){
@@ -432,8 +440,11 @@ function buildSetDressing() {
       pitting(w,h,3400,'#652d1e3d');
     });
     tile(id,(w,h)=>{
-      words('ГОП-19-7','bold 49px monospace','#fff',w*.5,42,w-30);
-      words('240 ×  60','bold 32px monospace','#fff',w*.5,94,w-44);
+      words(freightMark,'900 48px Arial','#fff',w*.5,38,w-24);
+      fill('#fff',13,70,w-26,2);
+      words('240 × 60','bold 27px monospace','#fff',w*.5,96,w-44);
+      ctx.globalCompositeOperation='destination-out';
+      fill('#fff',12,44,w-24,1.5);
     });
     tile(arrows,()=>{
       for(const x of [37,91]){

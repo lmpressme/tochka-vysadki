@@ -1,0 +1,231 @@
+/* The lobby uses a 1380 × 776 layout. Sidebar controls follow height on a
+   wide screen, then switch to the available width on smaller laptops. */
+#deck,#menu[data-home][data-p] #btns{display:none}
+#menu:is([data-home],[data-p]){
+ --u:min(.128866vh,.087vw);--margin:5vw;--panel:min(22.4vw,39.85vh);
+ --type:clamp(13px,calc(16 * var(--u)),31px);--gap:1.25vh;--row:12.1vh;
+ --face:"Deck Roboto","Helvetica Neue",Arial,sans-serif;
+ --ice:#92defe;--dim:#9bb6c1;--soft:#c3cdd1;--gold:#ffd192;
+ --shade:linear-gradient(100deg,#12161ad1,#121619a8);
+ --dots:radial-gradient(#b6dafa1e .58px,transparent .92px) 0 0/3px 3px;
+ -webkit-font-smoothing:antialiased;
+}
+#menu[data-home]:not([data-p]){
+ padding:0;overflow:hidden;background:transparent;isolation:isolate;
+}
+#menu[data-home]:not([data-p])>:is(#gm,#sub,#ttl,#keys,#set,#net),#menu[data-home]:not([data-p]) #ops{display:none}
+#menu[data-home]:not([data-p]) #deck{
+ position:absolute;inset:0;display:block;font:400 var(--type)/1.13 var(--face);
+ background:linear-gradient(90deg,#07090cbb,transparent 35%,transparent 65%,#0a0c0fba),linear-gradient(0deg,#0a0b0d58,transparent 25%,transparent 84%,#07101a6b);
+ color:var(--soft);font-variant-numeric:tabular-nums;
+}
+#deck [hidden]{display:none!important}
+#deck button,#deck input{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer;transition:background-color .16s,color .16s,box-shadow .16s}
+#menu[data-home] #deck :focus-visible,#menu[data-home] #btns :focus-visible{outline:2px solid #cef3ff;outline-offset:-3px}
+#deck button:disabled,#deck input:disabled{opacity:.65;cursor:default}
+#deck svg{width:1.18em;height:1.18em;flex:none;display:block}
+#turnOperator{position:absolute;left:calc(var(--margin) + var(--panel));right:calc(var(--margin) + var(--panel));top:15%;bottom:7%;touch-action:none;cursor:grab}
+#turnOperator:active{cursor:grabbing}
+
+/* Two rows above the scene, shortcuts and the location below it. */
+#deck .dHead,#deck .dFoot{position:absolute;inset:0 0 auto;padding:0 var(--margin);z-index:2}
+#deck .dHead{
+ height:14.82vh;display:grid;grid-template-columns:1fr auto;grid-template-rows:61% 39%;
+ background:linear-gradient(110deg,#262d32dc,#24292eda 56%,#252c32d9);backdrop-filter:blur(6px);
+ box-shadow:0 1px #d4e7ef1a
+}
+#deck .dBrand{align-self:end;margin-left:-.28em;padding-bottom:.04em}
+#deck .dBrand:after{content:"";position:absolute;bottom:39%;left:0;width:25%;height:1px;background:linear-gradient(90deg,#9ac0d582,#9ac0d582 60%,transparent)}
+#deck .dBrand strong{font:255 2.12em/1 var(--face);font-variation-settings:"wdth" 92;letter-spacing:.015em;color:#86a9b9}
+#deck nav{display:flex;align-items:end;grid-column:1;grid-row:2;margin-left:-.2em;gap:.25vw}
+#deck nav button{position:relative;font:610 max(10px,.655em) var(--face);font-variation-settings:"wdth" 91;letter-spacing:.025em;height:85%;min-width:min(7.88vw,14.3vh);text-transform:uppercase;color:#a9b4bb;padding:0 .64em}
+#deck nav kbd{font:730 .77em var(--face);background:#abb3b6;color:#232a31;align-self:center;border-radius:.17em;padding:.06em .37em;margin-top:.28em}
+#menu:not([data-p]) #deck nav button[aria-pressed=true],#menu[data-p=net] #deck nav [data-to=net],#menu[data-p=set] #deck nav [data-to=set]{color:var(--ice);background:linear-gradient(0deg,#88c8ee45,transparent 88%);box-shadow:inset 0 -3px #d3ebfa;text-shadow:0 0 11px #8ee4ff70}
+#deck nav button[data-to=net]{color:#e7c693;background:linear-gradient(0deg,#e9b25138,transparent 80%)}
+#deck .dLan{position:absolute;top:100%;inset-inline:0;line-height:2.21vh;background:linear-gradient(#e9b872,#f9d79b);color:#583b21;font-weight:800;letter-spacing:.18em}
+#deck nav button:hover,#deck .dStatus button:hover,#deck .dOptions:hover{color:white;background-color:#c4e2fc17}
+#deck .dName{grid-column:2;grid-row:1;align-self:end;justify-self:end;transform:translateY(.11em);display:flex;align-items:center;gap:.34em;color:#89dafa;font-size:1.56em;margin-right:.3em}
+#deck .dName b{max-width:24vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:660}
+#deck .dName svg{color:#d2d7d7;border:1px solid #d9e2e462;width:1.61em;height:1.61em;border-radius:50%;padding:.27em;stroke-width:1.4}
+#deck .dName:hover,#deck .plate button:hover,#deck #dGun:hover{color:white;filter:brightness(1.26)}
+#deck .dStatus{grid-column:2;grid-row:2;display:flex;justify-content:flex-end;gap:.97em;align-items:center;font-size:max(.88em,11px)}
+#deck .dStatus button,#deck .dFoot div,#deck .dFoot button{display:flex;align-items:center;gap:.47em;height:80%}
+#deck .dFoot{inset:auto 0 0;height:6.45vh;display:flex;gap:1.7em;align-items:center;background:#0d0e10bd;color:#bfc9cd;font-size:max(.755em,11px);padding-left:6vw}
+#deck .dFoot kbd{font:500 .86em var(--face);border:1px solid #acc1cc9c;border-radius:2px;padding:.05em .29em}
+#deck .dFoot svg{width:1.38em;height:1.38em}
+#deck .location{margin-left:auto}
+#deck .location>span{width:23.25vw;background:#03060880;padding:.47em .8em;display:flex;justify-content:space-between}
+#deck .location em{text-transform:none;letter-spacing:.02em;font-style:normal;color:#8b9ea9}
+
+/* The main action and LAN button are the game's original buttons. */
+#deck .dLeft,#deck .dRight,#menu[data-home]:not([data-p]) #btns{position:absolute;top:20vh;left:var(--margin);width:var(--panel)}
+#menu[data-home]:not([data-p]) #btns{display:contents}
+#menu[data-home]:has(#deck:not([data-screen=play])) #btns,#deck[data-screen=play] #deckBack{display:none}
+#deck .dLeft button,#menu[data-home] #btns :is(#opw,#go),#deck #deckBack{
+ position:relative;display:flex;align-items:center;text-align:left;padding-inline:.85em;isolation:isolate;
+ background:var(--shade);border:none;color:var(--dim);font:400 var(--type)/1.12 var(--face);
+}
+#menu[data-home] #btns :is(#opw,#go),#deck #deckBack{position:absolute;z-index:1;left:var(--margin);width:var(--panel);text-transform:uppercase}
+#menu[data-home] #btns #opw{
+ top:20vh;height:var(--row);font-size:calc(1.26 * var(--type));font-variation-settings:"wdth" 90;align-items:flex-start;
+ padding:.59em .67em;background:linear-gradient(108deg,#121417ec,#101317b9),var(--world2) center 40%/cover
+}
+#menu[data-home] #btns #go,#deck #deckBack{top:73.32vh;height:4.75vh;justify-content:space-between;font-size:calc(1.015 * var(--type));font-weight:500;letter-spacing:.025em;color:var(--gold);background:linear-gradient(100deg,#201c18e8,#211f1ec7);box-shadow:inset 0 1px #efce8b61}
+#menu[data-home] #btns #go:after{content:'››';font-size:1.3em;line-height:1;letter-spacing:-.06em}
+#deck #deckBack{top:79.25vh;color:var(--dim);box-shadow:none;background:var(--shade)}
+#deck .dLeft button:after,#menu[data-home] #btns #opw:after{position:absolute;inset:0;content:'';z-index:-1;background:var(--dots);opacity:.23}
+#deck .dLeft button[aria-pressed=true]:after{
+ opacity:1;background:linear-gradient(0deg,#347bb243,#1c33580e 52%,#2768903b),var(--dots);
+ box-shadow:inset 0 1px 1px #7bc7fcdb,inset 0 -1px 1px #86d3ffff,inset 0 0 17px #2896e162,0 0 14px #409bdd42
+}
+#deck .dLeft button:not(:disabled):hover:after,#menu[data-home] #btns #opw:hover:after{opacity:1;background-color:#4889ba36;box-shadow:inset 0 0 0 1px #9cc9d5ac}
+#deck .dLeft button[aria-pressed=true],#deck .dLeft button:not(:disabled):hover,#menu[data-home] #btns #opw:hover,#deck #deckBack:hover{color:var(--ice)}
+#menu[data-home] #btns #go:hover{color:#302013;background:linear-gradient(#ffdc9b,#eab663)}
+#deck .dLeft b{display:block;font-size:1.26em;font-weight:390;line-height:1.12;font-variation-settings:"wdth" 90;text-transform:uppercase}
+#deck .dLeft button[aria-pressed=true] b{font-weight:630;text-shadow:0 1px 4px #196288,0 0 10px #83d1ff50}
+#deck button span small,#deck .dPage p{display:block;margin-top:.17em;font-size:max(.765em,11px);line-height:1.18;color:#cdd4d8}
+#deck [data-panel=play]{padding-top:calc(var(--row) + var(--gap))}
+#deck .dLeft button[data-mode]{height:var(--row);width:100%;align-items:flex-start;padding-top:.73em;margin-bottom:var(--gap)}
+#deck .dLeft button[data-mode]:before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(90deg,#101317e8,#10131cb5),var(--view) center 54%/cover;filter:saturate(.52)}
+#deck .dLeft button[data-mode=br]:before{background-image:linear-gradient(100deg,#10131ee6,#0c121ac1),var(--world1)}
+#deck .dLeft button[data-mode] small{max-width:18.6em;margin-top:.04em}
+#deck .dLeft button[data-mode][aria-pressed=false]:not(:hover) small{visibility:hidden}
+#deck .yes{width:1.1em;margin-left:auto;color:var(--ice);visibility:hidden;flex-shrink:0}
+#deck .yes svg{stroke-width:2.15}
+#deck [aria-pressed=true] .yes{visibility:visible}
+#deck .dMap{display:grid;grid-template-columns:1.32fr 1fr;height:var(--row);gap:2px}
+#deck .dMap button{padding:.8em;align-items:flex-start;flex-direction:column;justify-content:space-between}
+#deck .dMap button b{font-size:1.07em}
+#deck .dMap button:before{position:absolute;content:'';inset:0;z-index:-2;background:linear-gradient(135deg,#13171ae6,#080e1399),var(--world1) center/cover;filter:saturate(.73)}
+#deck .dMap button[data-map="2"]:before{background-image:linear-gradient(135deg,#13171ae6,#080e1399),var(--world2)}
+#deck .dMap button[aria-pressed=true]:after{box-shadow:inset 0 -1px #8dc6da;background:#8acbea0a}
+#deck .dMap button[aria-pressed=true] b{font-weight:450;text-shadow:none}
+#deck .dBots,#deck .autoMix{display:flex;align-items:center;background:var(--shade);padding:0 1.1em;gap:1em;height:5.02vh;font-size:max(.82em,11px)}
+#deck .dBots{position:absolute;top:59.27vh;width:100%;color:var(--dim)}
+#deck .dBots input{appearance:none;min-width:0;width:100%;height:100%;background:linear-gradient(to right,#94c7dc 0 var(--v),#b7c6d13a var(--v) 100%) center/100% 2px no-repeat}
+#deck .dBots input::-webkit-slider-thumb{appearance:none;width:.42em;height:.85em;background:#cee6f1;box-shadow:0 0 4px #111a}
+#deck .dBots output{color:#dae4e7;min-width:1.3em;text-align:right}
+
+/* Right column. The weapon card uses an orthographic render of the selection. */
+#deck .dRight{left:auto;right:var(--margin);font-size:max(.81em,11px)}
+#deck .plate{margin-bottom:var(--gap);text-align:left;display:flex;flex-direction:column;width:100%;background:linear-gradient(95deg,#191a1db0,#141517b4);clip-path:polygon(1em 0,100% 0,100% 100%,0 100%,0 1em);backdrop-filter:blur(5px)}
+#deck .plate button{text-align:left}
+#deck .plateHead,#deck .plateLabel,#deck .testVoice,#deck #stats>span{
+ display:flex;align-items:center;justify-content:space-between;gap:.5em;padding:0 1.54em;height:6.3vh;border-bottom:1px solid #fff1
+}
+#deck .plateHead,#deck #stats>.plateHead{height:4.27vh;background:linear-gradient(90deg,#c1d1dc1e,#bacad003);color:#a4bac2;font-size:1.34em;padding-inline:1.17em;letter-spacing:.005em;font-variation-settings:"wdth" 92}
+#deck .plateHead>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#deck .plateHead svg{width:.77em;color:#bfcfd4}
+#deck .plate b{color:#6bc7ec;font-weight:445}
+#deck .plateHead b:before{content:"– ";color:#93aebc}
+#deck .weaponArt{display:flex;align-items:center;height:8.88vh;justify-content:space-between;padding:0 1.4em}
+#deck #dThumb{width:67%;max-height:90%;object-fit:contain;filter:drop-shadow(0 4px 4px #0009) brightness(1.28) contrast(1.06)}
+#deck .dAmmo{display:grid;justify-items:center;gap:.4em;color:#d1d6d9}
+#deck .dAmmo svg{color:#e6be7a;width:1.5em;height:1.5em}
+#deck .plateLabel svg,#deck .testVoice svg{width:1.55em;height:1.55em;color:#cad9dc}
+#deck .plateLabel b,#deck .testVoice b{padding-left:.45em}
+#deck .testVoice{border-bottom:none}
+#deck .testVoice:hover,#deck .testVoice.playing{background-color:#589cc344}
+#listenVoice{font-size:.8em;color:#fff;background:#25333d;cursor:pointer;width:2.5em;border:1px solid #85b7cc;margin-left:.5em}
+#listenVoice.playing{background-color:#458ab770;color:#ddf3ff}
+#deck #stats{display:none}
+#deck[data-screen=gun] #stats{display:flex}
+#deck #stats>span:not(.plateHead){height:4.2vh}
+#deck[data-screen=gun] .dFighter{position:absolute;top:70vh;transform:translateY(-100%);margin:0}
+
+/* Loadout and operator pages follow the same grid. */
+#deck .groupTitle{display:flex;align-items:center;font-size:max(.79em,11px);text-transform:uppercase;letter-spacing:.05em;color:#dce7eb;text-shadow:0 1px 4px #000;font-weight:550;gap:.9em;margin:1.68vh 0 1vh}
+#deck .groupTitle:first-child{margin-top:0}
+#deck .groupTitle i{height:1px;background:#e3edff47;flex:1}
+#deck .groupTitle small{font-size:1em}
+#deck #weapList button{width:100%;height:8.55vh;margin-bottom:.81vh;gap:.97em}
+#deck #weapList button>small{font-size:.8em;color:#aec5d3}
+#deck #weapList b,#deck .dPeople b{font-size:1.09em}
+#deck #dNote{margin-top:1.5vh;text-shadow:0 1px 4px #000;color:#eee}
+#deck .dPeople,#deck .split{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+#deck .split button,#deck #mixNow,#deck .autoMix{height:5.75vh;font-size:max(.9em,11px);justify-content:center}
+#deck .dPeople button{height:8.55vh;padding-inline:.73em}
+#deck #mixNow{width:100%;gap:.6em;margin-top:1.6vh}
+#deck .autoMix{cursor:pointer;justify-content:start;gap:.82em;margin-top:.86vh}
+#deck .autoMix:focus-within{outline:1px solid var(--ice);outline-offset:-1px}
+#deck [data-panel=actor] .groupTitle{height:2.25vh;margin:1.22vh 0 .82vh}
+#deck [data-panel=actor] .groupTitle:first-child{margin-top:0}
+#deck [data-panel=actor] .dPeople button{height:7.5vh}
+#deck [data-panel=actor] :is(.split button,.autoMix,#mixNow){height:5.15vh}
+#deck .maskChoices{display:grid;gap:.27em;grid-template-columns:1.2fr 1fr 1fr}
+#deck .maskChoices button{height:5.45vh;display:flex;gap:.44em;justify-content:center;white-space:nowrap;padding-inline:.2em;font-size:max(.84em,11px)}
+#deck .maskChoices i{width:.88em;height:.88em;border:1px solid #ffffff74;background:#20222a}
+#deck [data-face=olive] i{background:#737552}
+#deck [data-face=none] i{background:linear-gradient(135deg,transparent 44%,#bcc8cd 45% 54%,transparent 55%)}
+#deck .gearCycle{height:5.1vh}
+#deck .gearCycle svg{width:1.05em}
+#deck .gearCycle:is(:hover,:focus-visible){background-color:#589cc344}
+#deck[data-screen=gun] .gearCycle{display:none}
+@media(max-width:1080px){
+ #deck .maskChoices i{display:none}
+ #deck .maskChoices button{font-size:11px}
+}
+#deck .autoMix input{appearance:none;background:#131c26;border:1px solid #c9dae89c;width:1.12em;height:1.12em;position:relative;flex:none}
+#deck .autoMix input:checked{background:#98daf8;box-shadow:inset 0 0 0 2px #172530;border-color:#b9e6fd}
+#backToBase{font:600 24px "Sofia Sans Extra Condensed",sans-serif;color:#e7f1f4;background:#ffffff14;border:1px solid #ffffff59;padding:12px 22px;cursor:pointer}
+#backToBase:hover{background:#ffffff2e}
+@media(max-aspect-ratio: 8/5),(max-height:630px){
+ #menu[data-home]:not([data-p]){--panel:26.25vw;--margin:3.7vw}
+ #deck nav button{padding-inline:.42em}
+ #deck .dStatus{gap:.55em}
+ #deck .dStatus button:last-child{display:none}
+ #deck .dMap button{padding:.58em}
+ #deck .plateHead,#deck #stats>.plateHead{padding:0 .85em;font-size:1.23em}
+ #deck .dLeft button[data-mode]{padding-top:.53em}
+ #deck .dLeft button[data-mode] small{font-size:max(.75em,10px)}
+}
+@media(max-aspect-ratio: 4/3),(max-width:960px){
+ #menu[data-home]:not([data-p]){--panel:28.5vw;--margin:2.6vw}
+ #deck nav button{min-width:8vw}
+ #deck .dPeople button{padding-inline:.52em}
+ #deck .dPeople .yes{display:none}
+ #deck .dLeft button[data-mode]{padding-inline:.63em}
+ #deck .dStatus button:not(:first-child){display:none}
+}
+@media(max-aspect-ratio: 11/10){
+ #menu[data-home]:not([data-p]){--panel:33vw;--margin:2vw}
+ #deck .dBrand strong{font-size:1.65em}
+ #deck .dStatus,#deck nav kbd,#deck .location{display:none}
+ #deck nav{grid-column:1/-1;justify-content:space-between}
+ #deck nav button{min-width:14vw}
+ #deck .plateHead,#deck #stats>.plateHead{font-size:1.08em}
+ #deck .plateLabel,#deck .testVoice{padding-inline:.86em}
+}
+@media(max-aspect-ratio: 4/5){
+ #menu[data-home]:not([data-p]){--panel:46vw;--type:clamp(11px,2.5vw,15px)}
+ #deck .dRight{top:auto;bottom:10vh;width:38vw}
+ #deck[data-screen=gun] .dFighter,#deck .dAmmo,#deck .plateHead svg,#deck .plateLabel svg{display:none}
+ #deck #dThumb{width:100%}
+ #turnOperator{right:2%;bottom:45%}
+ #deck .dFoot{gap:1em;padding-inline:.8em}
+ #deck .dLeft button[data-mode] small{font-size:10px}
+ #deck nav button{padding-inline:0;font-size:clamp(8px,2.22vw,11px)}
+}
+
+/* Let a long barrel remain visible under the side panels while turning. */
+#deck .dLeft,#deck .dRight,#deck #deckBack,#menu[data-home] #btns :is(#opw,#go){transition:opacity .16s ease-out}
+#deck.turning :is(.dLeft,.dRight,#deckBack),#menu[data-home]:has(#deck.turning) #btns :is(#opw,#go){opacity:.19}
+@media(prefers-reduced-motion: reduce){
+ #deck .dLeft,#deck .dRight,#deck #deckBack,#menu[data-home] #btns :is(#opw,#go){transition:none}
+}
+
+/* Preserve the same navigation when the room or settings replace the home
+   columns. In a match the back tab returns to the pause or results screen. */
+#menu[data-p] #deck{
+ position:fixed;inset:0 0 auto;height:14.82vh;display:block;pointer-events:none;z-index:10;
+ font:400 var(--type)/1.13 var(--face);color:#c3cdd1
+}
+#menu[data-p] #deck>.dHead{pointer-events:auto}
+#menu[data-p] #deck>:not(.dHead),#deck nav #dResume{display:none}
+#menu:not([data-home]) #deck .dHead :is(kbd,[data-screen],#dSettings,.dStatus),
+#menu:not([data-home]) #deck .dHead .dName{display:none}
+#menu:not([data-home]) #deck nav #dResume{display:block;color:var(--ice)}
+#menu[data-p] #deck .dHead :focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
+@media(max-width:960px){
+ #menu[data-p] #deck{--margin:3vw}
+}

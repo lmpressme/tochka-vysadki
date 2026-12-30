@@ -426,7 +426,28 @@ function updSun(q){const p=q||P.p,tx=72/3072,a=Math.round(p.dot(_sx)/tx)*tx,b=Ma
 /* блик солнца гаснет, когда оно за крышей или деревом */
 let flK=0;const _sv3=V3();function updFlare(dt){const u=pGrade.uniforms;_sv3.copy(SUN).multiplyScalar(300).add(cam.position).project(cam);const on=_sv3.z<1&&Math.abs(_sv3.x)<1.25&&Math.abs(_sv3.y)<1.25&&V3(0,0,-1).applyQuaternion(cam.quaternion).dot(SUN)>0;flK=damp(flK,on&&!ray(cam.position,SUN,60,{see:true})?1:0,9,dt);u.sp.value.set(_sv3.x*.5+.5,_sv3.y*.5+.5,on?flK*.76:0);u.asp.value=cam.aspect}
 
-/* надписи на контейнерах: придуманные перевозчики, номер и строка маркировки */
-function logos(){const N=[['NORDLINE','#eef2f4'],['REDSTAR LINES','#f4efe6'],['AQUA CARGO','#eef4f1'],['ORION','#2a1a0a']],t=canvas(1024,1024,(c,w,h)=>{c.clearRect(0,0,w,h);N.forEach(([n,k],i)=>{const y=i*256;c.fillStyle=k;c.textBaseline='middle';c.font='900 italic 150px "Arial Black",Arial,sans-serif';const m=Math.min(1,960/c.measureText(n).width);c.save();c.translate(30,y+112);c.scale(m,1);c.fillText(n,0,0);c.restore();c.fillRect(30,y+196,960,7);c.font='700 30px "Share Tech Mono",Menlo,monospace';c.fillText(n.slice(0,3).toUpperCase()+'U '+(482113+i*70419)+' 7    MAX 30480 KG    45G1',34,y+228);c.globalCompositeOperation='destination-out';for(let q=0;q<900;q++){c.globalAlpha=.55;c.fillRect(Math.random()*w,y+Math.random()*256,1+Math.random()*9,1+Math.random()*2.5)}c.globalAlpha=1;c.globalCompositeOperation='source-over'})}),P=[],U=[],Q=[],I=[];
+// Единая марка на транспортной таре и упаковках обеих карт.
+const freightMark='lmpressme';
+/* Четыре цвета печати для разных партий контейнеров. */
+function logos(){
+ const carriers=[[freightMark,'#eeeada','LMP'],[freightMark,'#f4efe6','LMP'],[freightMark,'#eef4f1','LMP'],[freightMark,'#2a1a0a','LMP']];
+ const t=canvas(1024,1024,(c,w,h)=>{
+  c.clearRect(0,0,w,h);
+  carriers.forEach(([name,ink,code],i)=>{
+   const y=i*256;
+   c.fillStyle=ink;c.textBaseline='middle';
+   c.font=i===0?'900 157px Arial,sans-serif':'900 italic 150px "Arial Black",Arial,sans-serif';
+   c.fillText(name,30,y+92,960);
+   c.fillRect(30,y+196,960,7);
+   c.font='700 30px "Share Tech Mono",Menlo,monospace';
+   c.fillText(code+'U '+(482113+i*70419)+' 7    MAX 30480 KG    45G1',34,y+228);
+   c.save();
+   c.globalCompositeOperation='destination-out';
+   c.fillRect(30,y+120,960,3);
+   c.globalAlpha=.55;
+   for(let q=0;q<900;q++)c.fillRect(Math.random()*w,y+Math.random()*256,1+Math.random()*9,1+Math.random()*2.5);
+   c.restore();
+  });
+ }),P=[],U=[],Q=[],I=[];
  WORLD.logos.forEach(([x,y,z,ax,s,b],i)=>{const w=1.75,h=.44,n=[ax==='x'?0:s,0,ax==='x'?s:0],r=[ax==='x'?s:0,0,ax==='x'?0:-s],v0=1-(b+1)/4,v1=1-b/4;for(const[a,q]of[[-1,-1],[1,-1],[1,1],[-1,1]]){P.push(x+r[0]*a*w,y+q*h,z+r[2]*a*w);Q.push(...n);U.push(a>0?1:0,q>0?v1:v0)}const k=i*4;I.push(k,k+1,k+2,k,k+2,k+3)});
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(Q,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);t.anisotropy=8;const m=new T.Mesh(g,std({map:t,transparent:true,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2,depthWrite:false}));m.receiveShadow=true;scene.add(m)}

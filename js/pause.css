@@ -1,0 +1,108 @@
+/* #gm moves between the pause sheet and the network room. Only lay it out
+   as a side panel while it is a direct child of the paused menu. */
+body:is(.paused,.end) #menu:not([data-p]) {
+  --pause-face:"Deck Roboto","Helvetica Neue",Arial,sans-serif;
+  --pause-ice:#92defe;
+  --pause-dots:radial-gradient(#bae8ff1f .58px,transparent .9px) 0 0/3px 3px;
+  --pause-selection:linear-gradient(0deg,#347bb245,#1c33581a 52%,#27689046),var(--pause-dots),#101b25c9;
+  --pause-rim:inset 0 1px 1px #7bc7fcd9,inset 0 -1px 1px #86d3ffef,inset 0 0 18px #2896e157,0 0 14px #409bdd38;
+  font:400 clamp(13px,min(2.06vh,1.34vw),30px)/1.18 var(--pause-face);
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;
+  color:#dbe5e8;
+  --edge:5vw;
+  --left:min(40vh,27vw);
+  --right:min(52vh,37vw);
+  padding:0; overflow:hidden; isolation:isolate;
+  background:linear-gradient(90deg,#080e14a8,transparent 44%,transparent 59%,#05090fc7),
+             linear-gradient(#070a0e66,transparent 48%,#070c1266);
+  backdrop-filter:blur(3px) saturate(.74);
+}
+:is(.paused,.end) #menu:not([data-p])::before {
+  content:"Точка высадки"; text-transform:uppercase;
+  position:absolute;inset:0 0 auto;box-sizing:border-box;height:14.82vh;padding:4.2vh var(--edge) 0;
+  background:linear-gradient(110deg,#262d32e4,#24292ed1 56%,#252c32d9);
+  font-weight:235;font-size:2.12em;line-height:1;font-variation-settings:"wdth" 92;
+  color:#9abac8;letter-spacing:.015em;box-shadow:0 1px #d4e7ef1a;
+}
+:is(.paused,.end) #menu:not([data-p]) #ttl {
+  position:absolute;bottom:85.18vh;left:var(--edge);width:8.1vw;max-width:none;height:4.65vh;
+  display:grid;place-items:center;text-transform:uppercase;
+  font:650 max(10px,.74em)/1 var(--pause-face);letter-spacing:.07em;color:var(--pause-ice);
+  background:linear-gradient(0deg,#88c8ee45,transparent 88%);box-shadow:inset 0 -3px #d3ebfa;
+}
+:is(.paused,.end) #menu:not([data-p]) #ttl:before {content:"";position:absolute;bottom:5.8vh;left:calc(-1 * var(--edge));width:26vw;height:1px;background:linear-gradient(90deg,#9ac0d573,transparent)}
+:is(.paused,.end) #menu:not([data-p]) #sub {
+  position:absolute;right:var(--edge);top:0;height:14.82vh;max-width:49vw;display:flex;align-items:center;
+  margin:0;text-align:right;color:var(--pause-ice);font-size:1.3em;font-weight:490;
+}
+:is(.paused,.end) #menu:not([data-p]) #btns {
+  position:absolute;top:20vh;left:var(--edge);width:var(--left);
+  display:grid;grid-template-columns:1fr;gap:1.25vh;
+}
+:is(.paused,.end) #menu:not([data-p]) #btns button {
+  display:flex;align-items:center;justify-content:space-between;
+  height:9.6vh;padding:0 .78em;text-align:left;
+  font:410 1.24em/1.1 var(--pause-face);font-variation-settings:"wdth" 90;
+  text-transform:uppercase;color:#b5ccd7;letter-spacing:.012em;
+  border:0;background:linear-gradient(108deg,#10151aef,#13181abb);
+}
+:is(.paused,.end) #menu:not([data-p]) #btns button:after {content:"›";margin-left:.45em;font-weight:300;font-size:1.38em;opacity:.75}
+:is(.paused,.end) #menu:not([data-p]) #btns #go {height:12.1vh;background:var(--pause-selection);box-shadow:var(--pause-rim);color:var(--pause-ice);font-weight:610;text-shadow:0 0 12px #83d1ff50}
+:is(.paused,.end) #menu:not([data-p]) #btns :is(#backToBase,#lby) {height:6.5vh;font-size:1em;color:#ffcf93}
+:is(.paused,.end) #menu:not([data-p]) #btns button:hover,:is(.paused,.end) #menu:not([data-p]) #btns #go:hover {color:white;background:linear-gradient(95deg,#294b62fa,#152936dd),var(--pause-dots);box-shadow:var(--pause-rim)}
+:is(.paused,.end) #menu:not([data-p])>#gm {
+  position:absolute;top:20vh;right:var(--edge);width:var(--right);margin:0;
+  display:grid;grid-template-columns:1fr;gap:0;font-size:1em;
+  background:linear-gradient(110deg,#12171ce0,#0d1318ba);clip-path:polygon(.85em 0,100% 0,100% 100%,0 100%,0 .85em);
+}
+:is(.paused,.end) #menu:not([data-p])>#gm:before {
+  content:"Параметры матча";font-size:1.11em;padding:.53em .94em;color:#abd4e6;
+  background:linear-gradient(90deg,#c1d1dc24,#bacad006);border-bottom:1px solid #fff2;
+}
+:is(.paused,.end) #menu:not([data-p])>#gm>:is(span,label) {padding:.95em 1.23em .56em;text-transform:uppercase;letter-spacing:.045em;color:#b3cbd6;font-size:.83em}
+:is(.paused,.end) #menu:not([data-p])>#gm :is(.sg,.bt) {padding:0 1em .9em;gap:.2em;border-bottom:1px solid #ffffff17}
+:is(.paused,.end) #menu:not([data-p])>#gm .sg label {flex:auto}
+:is(.paused,.end) #menu:not([data-p])>#gm .sg b {flex:auto;font-size:.89em;padding:.72em .31em;text-align:center;white-space:nowrap;border:0;background:#c2e2f010;font-weight:420;margin:0;color:#c4d0d8}
+:is(.paused,.end) #menu:not([data-p])>#gm .sg label:hover input:enabled+b {background-color:#78cbff38;color:#fff}
+:is(.paused,.end) #menu:not([data-p])>#gm .sg input:checked+b {background:var(--pause-selection);box-shadow:var(--pause-rim);color:var(--pause-ice);font-weight:560}
+:is(.paused,.end) #menu:not([data-p])>#gm .sg input:disabled+b {cursor:default}
+:is(.paused,.end) #menu:not([data-p])>#gm .bt input {flex:1;min-width:0;height:1.8em;cursor:pointer;accent-color:var(--pause-ice);appearance:none;background:linear-gradient(#adc5cf6b,#adc5cf6b) center/100% 2px no-repeat}
+:is(.paused,.end) #menu:not([data-p]) #sBots::-webkit-slider-thumb {appearance:none;width:.49em;height:1em;background:#baebff;box-shadow:0 0 6px #62c7ff7d}
+:is(.paused,.end) #menu:not([data-p]) #sBots::-moz-range-thumb {width:.49em;height:1em;border:none;border-radius:0;background:#baebff}
+:is(.paused,.end) #menu:not([data-p])>#gm #sBotsv {text-align:right;min-width:2.5em;color:var(--pause-ice);font-size:.91em}
+:is(.paused,.end) #menu:not([data-p])::after {
+  position:absolute;inset:auto 0 0;content:"Королевская битва";height:6.45vh;
+  background:#0d0e10b8;padding-inline:var(--edge);display:flex;align-items:center;
+  font-size:max(.84em,11px);color:#ccd9de;
+}
+body:is(.paused,.end)[data-m=ctf] #menu:not([data-p])::after {content:"Захват флага"}
+
+@media(max-width:1000px),(max-height:580px) {
+ body:is(.paused,.end) #menu:not([data-p]) {--edge:3.7vw;--left:29vw;--right:39vw}
+ :is(.paused,.end) #menu:not([data-p])>#gm>:is(span,label) {padding-block:.58em .35em}
+ :is(.paused,.end) #menu:not([data-p])>#gm :is(.sg,.bt) {padding-bottom:.6em}
+ :is(.paused,.end) #menu:not([data-p])>#gm .sg b {padding-block:.52em}
+}
+@media(max-width:705px) {
+ body:is(.paused,.end) #menu:not([data-p]) {--left:38vw;--right:54vw;--edge:2.5vw}
+ :is(.paused,.end) #menu:not([data-p]) #btns button {font-size:1em}
+ :is(.paused,.end) #menu:not([data-p])>#gm {font-size:.89em}
+ :is(.paused,.end) #menu:not([data-p])>#gm :is(.sg,.bt) {flex-wrap:wrap}
+ :is(.paused,.end) #menu:not([data-p])::before {font-size:1.46em}
+ :is(.paused,.end) #menu:not([data-p]) #sub {font-size:1em}
+}
+
+/* The results screen shares the same choices after a solo match. */
+body.end #menu:not([data-p]) #ttl{width:auto;min-width:11vw;max-width:40vw;padding-inline:1.4em;color:#ffda96;box-shadow:inset 0 -3px #ffda96}
+body.end #menu:not([data-p]) #sub{font-size:1.05em;line-height:1.3;max-width:46vw}
+body.menu:not(.paused,.end) #menu:not([data-home],[data-p]):has(#go:disabled){
+ color:#b5cfdc;font:400 clamp(14px,2.1vh,25px)/1.4 "Deck Roboto",Arial,sans-serif;
+ background:radial-gradient(ellipse at 65% 55%,#233641,#0d1319 70%);padding-inline:5vw
+}
+body.menu:not(.paused,.end) #menu:not([data-home],[data-p]):has(#go:disabled)>:not(#ttl,#sub){display:none}
+body.menu:not(.paused,.end) #menu:not([data-home],[data-p]):has(#go:disabled) #ttl{
+ max-width:none;text-transform:uppercase;font-weight:250;font-size:clamp(22px,4.4vh,56px);line-height:1.25;letter-spacing:.01em
+}
+body.menu:not(.paused,.end) #menu:not([data-home],[data-p]):has(#go:disabled) #sub{
+ width:min(92%,38em);margin-top:.55em;padding-top:.85em;border-top:1px solid #87c8e862;font-size:1em;overflow-wrap:anywhere
+}

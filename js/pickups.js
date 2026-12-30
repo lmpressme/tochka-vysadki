@@ -38,7 +38,7 @@ function dressPickups(LM){
    rect([x,y+H-57,W,46],amber);rect([x,y+12,W,7],'#795638');
    label('9 × 19',x+33,y+H*.55,106,'#cbb998','Arial');
    label('FMJ    /    124 GR',x+36,y+H-77,28);
-   label('PISTOL   •   BALL',x+34,y+H-24,29,dark);
+   label(freightMark,x+34,y+H-22,35,dark);label('PISTOL  •  BALL',x+292,y+H-24,23,dark);
    rect([x+370,y+44,115,95],amber);label('60',x+390,y+119,67,dark);label('ROUNDS',x+373,y+169,24);
    frame('#4a4a40',x+6,y+6,W-12,H-12,3)
   }
