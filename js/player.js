@@ -10,22 +10,52 @@ function mkBufs(){for(const k in SYN){if(BUF[k])continue;BUF[k]=SYN[k].map(a=>{c
 let windF,planeN;const REAL={};
 function loopNode(name){const g=AC.createGain();g.gain.value=0;g.connect(master);const st=()=>{if(!BUF[name]){setTimeout(st,300);return}const w=AC.createBufferSource();w.buffer=BUF[name][0];w.loop=true;w.connect(g);w.start()};st();return g}
 function audioInit(){if(AC){AC.resume();return}AC=new (window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});master=AC.createGain();const L=AC.createDynamicsCompressor();L.threshold.value=-3;L.knee.value=4;L.ratio.value=14;L.attack.value=.002;L.release.value=.14;const g=AC.createGain();g.gain.value=SET.vol;master.connect(L).connect(g).connect(AC.destination);G.mg=g;
- for(const[k,A]of Object.entries(window.REC||{})){REAL[k]=1;BUF[k]=A.map(s=>{const u=b64(s),i=new Int16Array(u.buffer),n=i.length>>1,b=AC.createBuffer(2,n,44100),l=b.getChannelData(0),r=b.getChannelData(1);for(let j=0;j<n;j++){l[j]=i[j*2]/32768;r[j]=i[j*2+1]/32768}return b})}if(SYN)mkBufs();mkPlates();
+ for(const[k,A]of Object.entries(window.REC||{})){REAL[k]=1;BUF[k]=A.map(s=>{const u=b64(s),i=new Int16Array(u.buffer),n=i.length>>1,b=AC.createBuffer(2,n,44100),l=b.getChannelData(0),r=b.getChannelData(1);for(let j=0;j<n;j++){l[j]=i[j*2]/32768;r[j]=i[j*2+1]/32768}return b})}if(SYN)mkBufs();mkPlates();mkPistolShots();
  for(const[k,A]of Object.entries(window.VOICE||{}))VO[k]=A.map(s=>{const i=new Int16Array(b64(s).buffer),b=AC.createBuffer(1,i.length,22050),d=b.getChannelData(0);for(let j=0;j<i.length;j++)d[j]=i[j]/32768;return b});
  const ir=(len,dec,lp,pre)=>{const n=AC.sampleRate*len|0,b=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let y=0,z=0;for(let i=0;i<n;i++){const t=i/AC.sampleRate,q=lp*Math.exp(-t/dec*.5);y+=((Math.random()*2-1)-y)*q;z+=(y-z)*q;d[i]=t<pre?0:z*Math.exp(-t/dec)*Math.min(1,(t-pre)*90)}}const v=AC.createConvolver();v.buffer=b;return v};
  rvIn=ir(.7,.13,.6,.003);rvOut=ir(2.6,.5,.30,.03);rvInG=AC.createGain();rvOutG=AC.createGain();rvIn.connect(rvInG).connect(master);rvOut.connect(rvOutG).connect(master);rvInG.gain.value=0;rvOutG.gain.value=.5;windN=loopNode('wind');windF=loopNode('windfall');planeN=loopNode('plane')}
-/* готовый звук уже содержит помещение и громкость — он играет как есть; реверберация только для синтезированных и далёких */
+/* звук из записи уже содержит помещение и громкость — он играет как есть; реверберация только для синтезированных и далёких */
 function play(n,{v=1,r=1,pos=null,rv,lp=0,d=0,max=60,far=0}={}){const L=BUF[n];if(!AC||!L)return;let k=v;const real=REAL[n];if(rv===undefined)rv=real?(pos?.10:0):.14;const t=AC.currentTime+d,s=AC.createBufferSource();s.buffer=pickN(L);s.playbackRate.value=r*G.ts*(real?rand(.99,1.01):rand(.97,1.03));let node=s;
  if(pos){const e=cam.position,dx=pos.x-e.x,dy=pos.y-e.y,dz=pos.z-e.z,q=Math.hypot(dx,dy,dz);if(q>max)return;k*=far?1/(1+q*.045+q*q*.0016):1/(1+q*q*.012+q*.05);const occ=q>1.5&&!los(e,pos);const f=AC.createBiquadFilter();f.type='lowpass';f.Q.value=.4;f.frequency.value=clamp((occ?2200:17000)/(1+q*.03),420,19000);if(occ)k*=.7;const p=AC.createStereoPanner();p.pan.value=clamp((dx*Math.cos(P.yaw)-dz*Math.sin(P.yaw))/Math.max(1.5,q),-1,1)*.85;node.connect(f).connect(p);node=p;if(far)rv+=q*.012}
  if(lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;node.connect(f);node=f}
  const g=AC.createGain();g.gain.value=k;node.connect(g).connect(master);if(rv){const h=AC.createGain();h.gain.value=rv;g.connect(h);h.connect(rvIn);h.connect(rvOut)}s.start(t);s.g=g;return s}
 const hush=s=>{if(s&&s.g){s.g.gain.setTargetAtTime(0,AC.currentTime,.025);try{s.stop(AC.currentTime+.15)}catch{}}};
-/* пластины: из двух дублей, шороха и щелчков собираются восемь разных вариантов */
+// В исходных фрагментах выстрелы пистолета начинаются с разной задержкой.
+// Берём атаки около 57.174 и 57.464 с, а затухание до следующего попадания
+// из первого фрагмента. В третьем фрагменте (27.819 с) слышны посторонние удары.
+function mkPistolShots(){
+ const raw=BUF.pistol;
+ if(!REAL.pistol||!raw||raw.length<2||raw[0].duration<.25||raw[1].duration<.12)return;
+ const sr=raw[0].sampleRate,n=Math.floor(.183*sr),rise=.00085*sr;
+ const decay=1-Math.exp(-2*Math.PI*42/sr);
+ function make(index,start,tail){
+  const out=AC.createBuffer(2,n,sr),offset=Math.round(sr*start),echo=Math.round(sr*tail);
+  let energy=0,peak=0;
+  for(let c=0;c<2;c++){
+   const dst=out.getChannelData(c),src=raw[index].getChannelData(c),room=raw[0].getChannelData(c);
+   let low=0;
+   for(let i=0;i<n;i++){
+    const t=i/sr,mix=Math.min(1,Math.max(0,(t-.034)/.026));
+    const head=mix<1?src[offset+i]:0;
+    const x=head*Math.cos(mix*Math.PI/2)+room[echo+i]*Math.sin(mix*Math.PI/2);
+    low+=(x-low)*decay;
+    const y=(x-low)*Math.min(1,i/rise,(n-1-i)/(.029*sr));
+    dst[i]=y;peak=Math.max(peak,Math.abs(y));if(t<.035)energy+=y*y
+   }
+  }
+  // Выравниваем громкость удара, сохраняя запас для наложения соседних выстрелов.
+  const gain=Math.min(.83/Math.max(peak,.001),.245/Math.sqrt(energy/(.070*sr)+1e-7));
+  for(let c=0;c<2;c++){const a=out.getChannelData(c);for(let i=0;i<n;i++)a[i]*=gain}
+  return out
+ }
+ BUF.pistol=[make(0,.024,.061),make(1,.047,.066)]
+}
+/* пластины: из двух дублей записи, шороха и щелчков собираются восемь разных вариантов */
 function mkPlates(){const P_=BUF.plate,F=BUF.foley,C=(BUF.magin||[]).concat(BUF.boltgo||[]);if(!P_||P_.length<2)return;const O=[];for(let v=0;v<8;v++){const n=44100*1.02|0,b=AC.createBuffer(2,n,44100),mix=(src,at,from,len,g,r,fi=.012,fo=.06)=>{for(let c=0;c<2;c++){const d=b.getChannelData(c),s=src.getChannelData(Math.min(c,src.numberOfChannels-1)),m=len*44100/r|0,o=at*44100|0;for(let i=0;i<m&&o+i<n;i++){const x=from*44100+i*r,k=x|0;if(k+1>=s.length)break;const t=i/44100,e=Math.min(1,t/fi,(m-i)/44100/fo);d[o+i]+=(s[k]+(s[k+1]-s[k])*(x-k))*g*e}}},a=P_[v%2],z=P_[(v>>1)%2],r1=[.93,1.06,1,1.11,.96,1.03,.9,1.08][v],r2=[1.04,.92,1.09,.97,.88,1.12,1,.95][v],sp=.44+[0,.03,-.02,.05,.01,-.03,.04,.02][v];
   mix(a,0,0,sp*r1,.95,r1,.004,.07);if(F&&F.length)mix(F[v%F.length],[.05,.16,.10,.22,.02,.13,.19,.08][v],0,.34,[.55,.8,.4,.65,.9,.5,.7,.45][v],[1.1,.86,.95,1.2,1,.8,1.05,1.15][v],.02,.1);mix(z,sp-.04,.40,.62,1,r2,.03,.12);if(C.length&&v%3!==1)mix(C[v%C.length],sp+[.16,0,.21,.13,0,.18,.24,0][v],0,.16,.30,[.72,1,.8,.66,1,.76,.7,1][v],.002,.08);O.push(b)}BUF.plate=O;REAL.plate=1}
 /* голос героя: реплики из записи, рация щёлкает до и после; одна и та же фраза не повторяется подряд */
 const VO={};let voEnd=0,voP=0,voT=-9;function say(ev,p=1,ch=1,d=0){const L=VO[ev];if(!AC||!L||!SET.voice||Math.random()>ch)return;const t=AC.currentTime+d;if(t<voEnd+.15&&p<=voP||p<2&&G.t-voT<3.5)return;if(G.vs)hush(G.vs);voT=G.t;voP=p;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=pickN(L);g.gain.value=1.05;s.connect(g).connect(master);s.g=g;s.start(t+.07);voEnd=t+.07+s.buffer.duration;G.vs=s;play('rclick',{v:.30,d:d,rv:0});play('rclick',{v:.22,d:voEnd-AC.currentTime+.02,rv:0,r:.9})}
-/* Изолированные начала, середины и хвосты очередей.
+/* Изолированные начала, середины и хвосты очередей из записи.
    Промежутком управляют аудиочасы, фильтры общие для всех выстрелов одной модели. */
 const shotBuses=new Map();
 function shotBus(id){
