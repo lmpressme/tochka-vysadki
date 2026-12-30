@@ -70,9 +70,24 @@
  top:20vh;height:var(--row);font-size:calc(1.26 * var(--type));font-variation-settings:"wdth" 90;align-items:flex-start;
  padding:.59em .67em;background:linear-gradient(108deg,#121417ec,#101317b9),var(--world2) center 40%/cover
 }
-#menu[data-home] #btns #go,#deck #deckBack{top:73.32vh;height:4.75vh;justify-content:space-between;font-size:calc(1.015 * var(--type));font-weight:500;letter-spacing:.025em;color:var(--gold);background:linear-gradient(100deg,#201c18e8,#211f1ec7);box-shadow:inset 0 1px #efce8b61}
-#menu[data-home] #btns #go:after{content:'››';font-size:1.3em;line-height:1;letter-spacing:-.06em}
-#deck #deckBack{top:79.25vh;color:var(--dim);box-shadow:none;background:var(--shade)}
+#deck #deckBack{top:79.25vh;height:4.75vh;justify-content:space-between;font-size:calc(1.015 * var(--type));font-weight:500;letter-spacing:.025em;color:var(--dim);background:var(--shade)}
+#menu[data-home] #btns #go{
+ left:auto;right:var(--margin);top:auto;bottom:10.6vh;width:calc(var(--panel) * 1.1);
+ height:clamp(42px,7.25vh,110px);padding:0 1.1em;justify-content:space-between;
+ color:#211b12;background:linear-gradient(105deg,#ffbd54,#f6a437 82%,#f39b30);
+ box-shadow:inset 0 1px #ffd689,inset 0 -2px #d9892d,0 4px 20px #03080e45;
+ font-size:calc(1.36 * var(--type));font-weight:690;letter-spacing:.075em;
+ font-variation-settings:"wdth" 92;text-shadow:none
+}
+#menu[data-home] #btns #go:after{
+ content:'';width:1em;height:.78em;background:currentColor;
+ clip-path:polygon(0 0,21% 0,51% 50%,21% 100%,0 100%,30% 50%,0 0,49% 0,70% 0,100% 50%,70% 100%,49% 100%,79% 50%,49% 0)
+}
+#menu[data-home] #btns #go:hover{background:linear-gradient(105deg,#ffcc70,#ffb548 82%,#ffab3a)}
+#menu[data-home] #btns #go:active{background:#e7972c;box-shadow:inset 0 2px #c87a1f}
+#menu[data-home] #btns #go:focus-visible{outline:2px solid #241b12;outline-offset:-5px}
+#deck .flagKit{position:absolute;top:53.32vh;display:flex;width:100%;height:4.75vh;gap:1px}
+#deck .flagKit button{flex:auto;min-width:0;padding:0 .18em;justify-content:center;font-weight:510;font-size:clamp(10px,min(1.09vw,1.88vh),22px);font-variation-settings:"wdth" 88}
 #deck .dLeft button:after,#menu[data-home] #btns #opw:after{position:absolute;inset:0;content:'';z-index:-1;background:var(--dots);opacity:.23}
 #deck .dLeft button[aria-pressed=true]:after{
  opacity:1;background:linear-gradient(0deg,#347bb243,#1c33580e 52%,#2768903b),var(--dots);
@@ -80,7 +95,7 @@
 }
 #deck .dLeft button:not(:disabled):hover:after,#menu[data-home] #btns #opw:hover:after{opacity:1;background-color:#4889ba36;box-shadow:inset 0 0 0 1px #9cc9d5ac}
 #deck .dLeft button[aria-pressed=true],#deck .dLeft button:not(:disabled):hover,#menu[data-home] #btns #opw:hover,#deck #deckBack:hover{color:var(--ice)}
-#menu[data-home] #btns #go:hover{color:#302013;background:linear-gradient(#ffdc9b,#eab663)}
+
 #deck .dLeft b{display:block;font-size:1.26em;font-weight:390;line-height:1.12;font-variation-settings:"wdth" 90;text-transform:uppercase}
 #deck .dLeft button[aria-pressed=true] b{font-weight:630;text-shadow:0 1px 4px #196288,0 0 10px #83d1ff50}
 #deck button span small,#deck .dPage p{display:block;margin-top:.17em;font-size:max(.765em,11px);line-height:1.18;color:#cdd4d8}
@@ -102,6 +117,7 @@
 #deck .dMap button[aria-pressed=true] b{font-weight:450;text-shadow:none}
 #deck .dBots,#deck .autoMix{display:flex;align-items:center;background:var(--shade);padding:0 1.1em;gap:1em;height:5.02vh;font-size:max(.82em,11px)}
 #deck .dBots{position:absolute;top:59.27vh;width:100%;color:var(--dim)}
+#deck #flagKit[hidden]+.dBots{top:53.32vh}
 #deck .dBots input{appearance:none;min-width:0;width:100%;height:100%;background:linear-gradient(to right,#94c7dc 0 var(--v),#b7c6d13a var(--v) 100%) center/100% 2px no-repeat}
 #deck .dBots input::-webkit-slider-thumb{appearance:none;width:.42em;height:.85em;background:#cee6f1;box-shadow:0 0 4px #111a}
 #deck .dBots output{color:#dae4e7;min-width:1.3em;text-align:right}
@@ -199,6 +215,8 @@
 @media(max-aspect-ratio: 4/5){
  #menu[data-home]:not([data-p]){--panel:46vw;--type:clamp(11px,2.5vw,15px)}
  #deck .dRight{top:auto;bottom:10vh;width:38vw}
+ #deck[data-screen=play] .dRight{bottom:19vh}
+ #menu[data-home] #btns #go{width:38vw}
  #deck[data-screen=gun] .dFighter,#deck .dAmmo,#deck .plateHead svg,#deck .plateLabel svg{display:none}
  #deck #dThumb{width:100%}
  #turnOperator{right:2%;bottom:45%}
@@ -209,7 +227,7 @@
 
 /* Let a long barrel remain visible under the side panels while turning. */
 #deck .dLeft,#deck .dRight,#deck #deckBack,#menu[data-home] #btns :is(#opw,#go){transition:opacity .16s ease-out}
-#deck.turning :is(.dLeft,.dRight,#deckBack),#menu[data-home]:has(#deck.turning) #btns :is(#opw,#go){opacity:.19}
+#deck.turning :is(.dLeft,.dRight,#deckBack),#menu[data-home]:has(#deck.turning) #btns #opw{opacity:.19}
 @media(prefers-reduced-motion: reduce){
  #deck .dLeft,#deck .dRight,#deck #deckBack,#menu[data-home] #btns :is(#opw,#go){transition:none}
 }

@@ -236,8 +236,8 @@ const dressFace=(()=>{
   if(dark)m.add(beardEdge(actor,data,geo));
   return m
  }
- // A separate tapered beard below the mandible. Every strand follows the
- // head bone alone and remains clear of the collar even while looking down.
+ // К корням применяется только поворот головы. Свободный край ниже
+ // челюсти может ложиться вдоль натянутой лямки и приподнятого рукава.
  function beardEdge(actor,data,face){
   const p=[],color=[],idx=[];let seed=95601;
   const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -295,6 +295,35 @@ const dressFace=(()=>{
   strands.bind(actor.mesh.skeleton,actor.mesh.bindMatrix);strands.frustumCulled=false;strands.receiveShadow=true;
   return strands
  }
+ function fitBeard(strands,B){
+  // Лобби использует свою позу рук. Копируем только описание сетки, чтобы
+  // общая модель игроков на карте не наследовала деформацию и её расходы.
+  const base=strands.geometry,g=new T.BufferGeometry(),p=base.attributes.position;
+  for(const [name,attr] of Object.entries(base.attributes))g.setAttribute(name,attr);
+  g.setIndex(base.index);g.morphTargetsRelative=true;
+  const sleeve=new Float32Array(p.count*3),strap=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),left=fade(.064,-.052,x);
+   const free=fade(1.570+.046*left,1.483+.012*left,y);
+   const bend=free*(.19+.81*left);
+   sleeve[3*i]=.033*bend;sleeve[3*i+1]=.012*bend;sleeve[3*i+2]=-.016*bend;
+   strap[3*i]=.013*bend;strap[3*i+1]=.012*bend;strap[3*i+2]=-.026*bend
+  }
+  g.morphAttributes.position=[new T.BufferAttribute(sleeve,3),new T.BufferAttribute(strap,3)];
+  strands.geometry=g;strands.updateMorphTargets();
+  const sample=V3(),head=SINV[SOL.bones.indexOf('head')];
+  strands.onBeforeRender=()=>{
+   const chest=B.chs.position,raised=fade(.067,.138,chest.z-B.uaL.position.z);
+   // Аппроксимация двух контактных плоскостей в системе корпуса. При
+   // переносе кисти вперёд рукав поднимается, меняется наклон лямки.
+   const tip=sample.set(-.049,1.493,-.162).applyMatrix4(head).applyMatrix4(B.head.matrix).sub(chest);
+   const arm=raised*sat((.09-1.3*tip.x-.7*tip.y+tip.z)/.093);
+   const side=sample.set(-.055,1.513,-.137).applyMatrix4(head).applyMatrix4(B.head.matrix).sub(chest);
+   const depth=lerp(.154-.13*side.x,.171-.33*side.x,raised)-.58*side.y+side.z;
+   const belt=sat((depth-.049*arm+.011)/.047)*1.29;
+   strands.morphTargetInfluences[0]=arm;strands.morphTargetInfluences[1]=belt
+  }
+ }
  return function dressFace(actor,person,mask=false){
   const mesh=actor.mesh,patch=mesh.userData.patch;
   let d=heads.get(mesh);
@@ -315,6 +344,11 @@ const dressFace=(()=>{
     copy=shared[key].clone();
     copy.traverse(part=>{if(part.isSkinnedMesh)part.bind(mesh.skeleton,mesh.bindMatrix)});
     mesh.add(copy)
+   }
+   if(key==='aslan'&&mesh.userData.stage){
+    // Оставляем исходную сетку без изгиба для сетевых игроков.
+    if(shared[key]===copy)shared[key]=copy.clone();
+    fitBeard(copy.children[0],actor.B)
    }
    d.variants[key]=copy
   }

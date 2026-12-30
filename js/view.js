@@ -145,16 +145,25 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
  poseS=damp(poseS,run>.45&&hands&&P.slide<=0&&w.fireT>.2&&(P.ground||P.air<.45)?1:0,run>.45?9:15,dt);poseT=damp(poseT,tac>.4&&hands&&P.slide<=0?1:0,9,dt);
  const h=isS?VM_HIP[primaryLook]:VM_HIP[w.cur]||g.hip,ad=w.cur==='pistol'?VM_PISTOL_ADS:g.ads||[0,0,0],pos=[0,1,2].map(i=>lerp(h[i],ad[i],A)),rot=[3,4,5].map(i=>h[i]*(1-A));const add=(p,k)=>{for(let i=0;i<3;i++){pos[i]+=p[i]*k;rot[i]+=p[i+3]*k}},to=(p,k)=>{for(let i=0;i<3;i++){pos[i]=lerp(pos[i],p[i],k);rot[i]=lerp(rot[i],p[i+3],k)}};
  const kn=w.cur==='knife',longGun=isS&&g.sniper;
- if(longGun){
+ if(isS){
   // Поперечный низкий хват. Ствол смотрит вдоль нижнего края кадра,
   // обе кисти остаются привязаны к оружию даже при двойном нажатии Shift.
   const carry=sm(poseS)*(1-A),rush=sm(poseT),beat=carry*bobA;
-  to([.117,-.177,-.454,-.253,1.092,-.29],carry);
-  to([.126,-.197,-.462,-.318,1.215,-.182],rush*carry);
-  add([.012*Math.sin(ph-.34),-.0056*c2-.0029*Math.cos(ph),.009*Math.cos(ph),
-       .019*c2,.027*Math.sin(ph-.26),.023*Math.sin(ph-.32)],beat*(1+.18*rush))
+  if(longGun){
+   to([.117,-.177,-.454,-.253,1.092,-.29],carry);
+   to([.126,-.197,-.462,-.318,1.215,-.182],rush*carry);
+   add([.012*Math.sin(ph-.34),-.0056*c2-.0029*Math.cos(ph),.009*Math.cos(ph),
+        .019*c2,.027*Math.sin(ph-.26),.023*Math.sin(ph-.32)],beat*(1+.18*rush))
+  }else{
+   // Короткое оружие ближе к корпусу. При рывке дуло опускается, локти смягчают шаг.
+   const short=primaryLook==='mp5',reach=short?.368:primaryLook==='m4'?.406:.390;
+   to([.125,-.164,-reach,-.103,.94,-.18],carry);
+   to([.139,-.179,-reach-.012,-.166,1.103,-.084],rush*carry);
+   add([.016*Math.sin(ph-.23),-.007*c2-.004*Math.cos(ph),.011*Math.cos(ph),
+        .024*c2,.046*Math.sin(ph-.25),.043*Math.sin(ph-.33)],beat*(1+.21*rush))
+  }
  }else{
-  to(isS?[.092,-.150,-.250,.92,.34,.22]:kn?[.034,-.163,-.308,.59,-.85,-1.14]:[.082,-.145,-.270,.78,.30,.16],sm(poseS));to(isS?[.145,-.16,-.224,1.08,.27,-.07]:kn?[.103,-.204,-.273,.23,-.93,-.83]:[.140,-.150,-.285,1.02,.14,-.06],sm(poseT)*sm(poseS));
+  to(kn?[.034,-.163,-.308,.59,-.85,-1.14]:[.082,-.145,-.270,.78,.30,.16],sm(poseS));to(kn?[.103,-.204,-.273,.23,-.93,-.83]:[.140,-.150,-.285,1.02,.14,-.06],sm(poseT)*sm(poseS));
  }
  if(drop)to([.012,-.128,-.394,.10,.02,.0],1);
  if(kn){
@@ -164,7 +173,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
   add([.008,.004,.002,.015,.013,-.015],Math.sin(2*t)*(1-poseS));
   const pick=sm(1-w.sw)*sm(w.sw*3);add([-.105,.10,.028,.38,-.23,-.54],pick)
  }
- if(!longGun){const k=poseS*bobA,sg=lerp(1.07,1.52,poseT);pos[0]+=Math.sin(ph-.20)*.030*k*sg;pos[1]+=(-c2*.016-Math.cos(ph)*.018*poseT)*k*sg;pos[2]+=Math.cos(ph)*.024*k*sg;rot[0]+=(c2*.06+Math.cos(ph)*.16*poseT)*k;rot[1]+=Math.sin(ph-.25)*.121*k;rot[2]+=Math.sin(ph-.33)*.147*k*sg}
+ if(!isS){const k=poseS*bobA,sg=lerp(1.07,1.52,poseT);pos[0]+=Math.sin(ph-.20)*.030*k*sg;pos[1]+=(-c2*.016-Math.cos(ph)*.018*poseT)*k*sg;pos[2]+=Math.cos(ph)*.024*k*sg;rot[0]+=(c2*.06+Math.cos(ph)*.16*poseT)*k;rot[1]+=Math.sin(ph-.25)*.121*k;rot[2]+=Math.sin(ph-.33)*.147*k*sg}
  if(P.slide>0)add(isS?[.045,-.012,.02,.10,.10,-.30]:[.055,-.004,.01,.12,.16,-.26],1-A);else if(P.air>.15&&!drop)add([-.006,.016,.012,.05,.02,.06],(1-A)*clamp(P.air*4,0,1));
  const ds=sm(1-w.sw);add([.03,-.27,.07,-.85,.28,.35],ds);lowK=damp(lowK,md==='mantle'?1:P.plate>0?.95:w.gren>0?.55:0,md==='mantle'?16:12,dt);add([.05,-.30,.08,-.55,.30,.45],lowK);add([.030,-.030,.020,.10,-.12,-.24],sm(HK.k)*(1-A));
  const wb=bobA*(1-poseS)*(1-A*.88),idl=1-A*.86;pos[0]+=s1*.0072*wb+Math.sin(t*1.1)*.0014*idl-swx*.0050*(1-A*.72);pos[1]+=-c2*.0052*wb+Math.sin(t*1.7)*.0018*idl-clamp(P.v.y,-9,7)*.0026*(1-A*.8)*(drop?.3:1)+swy*.0040*(1-A*.7);rot[2]+=s1*.018*wb-swx*.016*(1-A*.55);rot[1]+=-swx*.022*(1-A*.82)+s1*.010*wb;rot[0]+=swy*.020*(1-A*.82)+c2*.007*wb;
@@ -292,7 +301,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
    setArm('L','sill',left,dt,.116);setArm('R','guard',right,dt,.13)
   }
   else if(md==='mantle'){const k=clamp(P.mant?.t||0,0,1),y=sm(k)*-.30;setArm('L','man',nud(VP.manL,0,y+.05,y*-.3),dt,.10);setArm('R','man',nud(VP.manR,0,y+.02,y*-.3),dt,.10)}
-  else{const elb=o=>{if(G.elb>0){const q=V3(1,0,0).applyQuaternion(o.q);o.e=(o.e||V3(0,-.6,.1)).clone().lerp(o.p.clone().addScaledVector(q,-.40),Math.min(1,G.elb*1.4))}return o};setArm('R',w.cur,elb(inGun(boltHand||gp.R)),dt,.10);const pk=!longGun&&poseS>.4&&poseT>.4||kn&&poseS>.3;
+  else{const elb=o=>{if(G.elb>0){const q=V3(1,0,0).applyQuaternion(o.q);o.e=(o.e||V3(0,-.6,.1)).clone().lerp(o.p.clone().addScaledVector(q,-.40),Math.min(1,G.elb*1.4))}return o};setArm('R',w.cur,elb(inGun(boltHand||gp.R)),dt,.10);const pk=!isS&&poseS>.4&&poseT>.4||kn&&poseS>.3;
    if(HK.k>.02&&hookHands(dt));else if(w.gren>0){const k=1-w.gren/.75,th=k>.46;const o_=th?{p:V3(lerp(-.09,.02,sm((k-.46)/.18)),lerp(.06,-.42,sm((k-.52)/.42)),lerp(-.22,-.50,sm((k-.46)/.14))),q:qFD([.25,lerp(.95,-.5,sm((k-.46)/.22)),lerp(-.1,-.9,sm((k-.46)/.16))],[-.35,.25,.9]),c:FC.open,e:V3(-.34,-.40,.10)}:{p:V3(-.13,lerp(-.36,.05,sm(k/.32)),lerp(-.30,-.24,sm((k-.2)/.2))),q:qFD([.35,.90,-.15],[-.80,.20,.58]),c:FC.mag,e:V3(-.36,-.46,.06)};setArm('L',th?'thr':'fr',o_,dt,.07);VMD.frag.visible=!th;VMD.frag.position.set(.088,-.030,.0).applyQuaternion(ARM.L.q).add(ARM.L.p)}
    else if(w.bash>0&&!(A>.3)){const k=1-w.bash/.42,s=sm(k/.14)*(1-sm((k-.45)/.55));setArm('L','bash',nud(VP.bashL,0,-.10*(1-s),.10*(1-s)-.06*s),dt,.06)}
    else if(q>0)setArm('L','rel',inGun(hL),dt,.085);
@@ -307,7 +316,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
     const hold=inGun(gp.L);
     if(isS){
      hold.e=V3(-.268,-.38,.01).lerp(V3(-.402,-.16,-.142),A);
-     if(longGun)hold.e.lerp(V3(-.294,-.436,-.17),sm(poseS)*(1-A));
+     hold.e.lerp(V3(-.294,-.436,-.17),sm(poseS)*(1-A));
     }
     setArm('L','hold',elb(hold),dt,.18)
    }}}

@@ -88,8 +88,8 @@ const CARDS=[];function buildCard(){const mk=f=>{const c=document.createElement(
  +`<div id="timers"><i class="num" id="phase" style="left:57px;top:369px">1</i>`+T_(104,387,25,'clk')+I_(208,386,37,37,'skull')+T_(235,387,25,'clk2')+'</div>'
  +`<div id="feed"></div>`
  +'<div id="playerShade"></div>'+L_(41,1003,64,1.5,'background:linear-gradient(90deg,#fff9,#fff0)')+L_(41,1003,1.5,78,'background:linear-gradient(#fff9,#fff2)')
- +`<i class="num s" style="left:52px;top:1015px;border-color:#cfd6cf;color:#cfd6cf">$</i>`+T_(84,1024,23,'cash','','color:#b9f07a')+`<i class="num s" style="left:52px;top:1053px;border-color:#e3c13b;color:#e3c13b">1</i><b id="me" style="left:79px;top:1051px"></b>`
- +`<div id="bars"><div class="ab"><u><s id="a0"></s></u><u><s id="a1"></s></u><u><s id="a2"></s></u></div><div class="hb"><s id="hpb"></s></div></div>`+T_(257,1079,23,'cash2','','color:#b9f07a')+I_(65,1107,21,21,'skull')+L_(90,1104,4,4,'border-radius:9px;background:#fff')+L_(118,1104,4,4,'border-radius:9px;background:#fff')
+ +`<i id="cashIcon" class="num s" style="left:52px;top:1015px;border-color:#cfd6cf;color:#cfd6cf">$</i>`+T_(84,1024,23,'cash','','color:#b9f07a')+`<i class="num s" style="left:52px;top:1053px;border-color:#e3c13b;color:#e3c13b">1</i><b id="me" style="left:79px;top:1051px"></b>`
+ +`<div id="autoArmor" style="left:52px;top:1011px"><svg viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 22 6V13Q22 19 12 24Q2 19 2 13V6Z"/><path d="M12 8V18M7 13H17"/></svg><span id="arValue"></span><span id="arTime"></span></div><div id="bars"><div class="ab"><u><s id="a0"></s></u><u><s id="a1"></s></u><u><s id="a2"></s></u></div><div class="hb"><s id="hpb"></s></div></div>`+T_(257,1079,23,'cash2','','color:#b9f07a')+I_(65,1107,21,21,'skull')+L_(90,1104,4,4,'border-radius:9px;background:#fff')+L_(118,1104,4,4,'border-radius:9px;background:#fff')
  +L_(336,1060,1.5,31,'background:#fff8')+L_(336,1075,9,1.5,'background:#fff8')+I_(371,1064,22,26,'plate')+T_(371,1064,18,'plateN','','','m')+`<i class="key" data-k="KeyX" style="left:361px;top:1086px">X</i>`+T_(413,1064,17,'opn','','','m')+`<i class="tri" style="left:404px;top:1084px"></i>`+I_(413,1111,27,27,'dpad')
  +T_(10,1162,20,'uid',freightMark,'color:#fffc;letter-spacing:.6px;text-transform:none');
  const M_=`<canvas id="comp" width="1630" height="140" style="left:-407.5px;top:0;width:815px;height:70px"></canvas>`+L_(C(950),70,9,1.5)+L_(C(950),70,1.5,25)+L_(C(950),94,9,1.5)+L_(C(1037),70,9,1.5)+L_(C(1045),70,1.5,25)+L_(C(1037),94,9,1.5)+T_(C(998),82,25,'hdg','','','m')+`<i id="locBg" class="ln" style="left:${C(1052)}px;top:70px;width:250px;height:25px;background:linear-gradient(90deg,#0006,#0003 70%,#0000)"></i>`+T_(C(1057),82,23,'loc',PORT?'Azure Harbor':'North Korean Wilderness')
@@ -108,7 +108,7 @@ const CARDS=[];function buildCard(){const mk=f=>{const c=document.createElement(
  +'<div id="weaponHud"><div id="ammoHud">'+RT_(1618,1023,57,'mag')+RT_(1694,1025,43,'res')+RI(1710,1027,13,13,'bul')+RT_(1717,1061,23,'gn')+`<i class="ic" id="fm" style="right:${X(1657)-11}px;top:1085px;width:22px;height:17px"></i>`+RL(1692,1093,23,2,'background:#fff6')+RI(1681,1125,20,20,'dpad')+'</div>'
  +`<i id="slotBar"></i><i id="slotRank">${IC.dia}</i><img id="wi1" style="right:${X(1874)}px;top:1026px;width:98px"><img id="wi2" style="right:${X(1851)}px;top:1029px;width:46px"><div id="slotMods">${Array.from({length:6},()=>'<i></i>').join('')}</div>`
  +RT_(1784,1097,22,'sec')+`<img id="wi3" style="right:${X(1880)}px;top:1088px;width:42px"><img id="wi4" style="right:${X(1870)}px;top:1090px;width:22px">`+`<i class="ic" style="right:${X(1929)-13}px;top:1073px;width:26px;height:26px"><svg viewBox="0 0 26 26"><path d="M1 1l8 8M25 1l-8 8M1 25l8-8M25 25l-8-8" stroke="#fffc" stroke-width="2"/></svg></i>`
- +RI(2010,1038,50,13,'knife')+RL(2039,1028,1.5,22,'background:#fff6')+RI(1993,1083,13,20,'frag')+RI(2016,1083,13,20,'frag')+RC(1984,1108,23,'fr')+`<i class="key" data-k="KeyG" style="right:${X(2004)-11}px;top:1127px">G</i>`+`<div id="hkI" style="right:${X(1960)-20}px;top:1066px">${IC.hook}<i class="key" data-k="KeyZ">Z</i></div>`+'</div>';
+ +RI(2010,1038,50,13,'knife')+RL(2039,1028,1.5,22,'background:#fff6')+RI(1993,1083,13,20,'frag')+RI(2016,1083,13,20,'frag')+RC(2004,1108,23,'fr')+`<i class="key" data-k="KeyG" style="right:${X(2004)-11}px;top:1127px">G</i>`+`<div id="hkI" style="right:${X(1960)-20}px;top:1066px">${IC.hook}<span id="hkN"></span><span class="hkBar"></span><i class="key" data-k="KeyZ">Z</i></div>`+'</div>';
  $('hud').innerHTML=`<div class="g" id="gL">${L}<div id="stance" hidden><svg viewBox="0 0 60 24" fill="currentColor"><circle cx="43" cy="6.2" r="4.8"/><path d="M1 16l17-4 5-3 13-2 6 6 7-1 1 4-11 2-6-4-14 3-16 3zM46 8h13v2H46zM0 22h58v1H0z"/></svg><span id="stanceName"></span><i></i></div></div><div class="g" id="gC">${M_}</div><div class="g" id="gR">${R_}</div><div id="act"></div><div id="wm"></div><div id="fmap"><canvas id="fmc" width="900" height="900"></canvas></div>`;
  // На более узких экранах нижние элементы остаются у края, прицел — по оси ствола.
  for(const e of document.querySelectorAll('#hud .g>*'))if(parseFloat(e.style.top)>975)e.classList.add('hudBottom');
@@ -473,6 +473,10 @@ g.globalAlpha=1;g.shadowBlur=0;g.strokeStyle='#fffc';g.lineWidth=2;g.beginPath()
  tx('phase',cf?P.team:ZN.st+1);tx('clk',t2(s));
  tx('clk2',t2(cf?Math.floor(G.time):Math.max(0,Math.ceil(ZS.reduce((t,z)=>t+z[0]+z[1],0)-G.time))));
  if(cf){
+  const repair=standing(P)&&P.ar<FLAG_ARMOR.max&&!G.done;
+  tx('arValue',Math.floor(P.ar+1e-6)+' / '+FLAG_ARMOR.max);
+  tx('arTime',repair?(P.armorWait>1e-6?'AUTO '+Math.ceil(P.armorWait-1e-6)+'s':'REGEN'):'');
+  $('autoArmor').classList.toggle('active',repair&&P.armorWait<=1e-6);
   tx('s1',SC[1]);tx('s2',SC[2]);tx('ctk',t2(s));
   for(const t of[1,2])$('f'+t).className=['','c','d'][FL[t].st];
  }else{
@@ -488,7 +492,7 @@ g.globalAlpha=1;g.shadowBlur=0;g.strokeStyle='#fffc';g.lineWidth=2;g.beginPath()
  }else{tx('mag','');tx('res','')}
  tx('gn',wp.n);const spare=W_.slots?.[W_.cur==='knife'?W_.activeSlot:1-W_.activeSlot];
  tx('sec',spare?String(spare.n).padStart(2,'0'):'');
- const walk=P.mode==='walk';let hn='';if(walk&&P.plate<=0){if(canVaultWindow())hn=`<i class="key">${keyName('Space')}</i> VAULT WINDOW`;else if(wp.mag&&W_.rel<=0&&am<=wp.mag*.2&&W_.res>0)hn=`<i class="key">${keyName('KeyR')}</i> RELOAD`;else if(P.ar<100&&P.plates>0)hn=`PRESS <i class="key">${keyName('KeyX')}</i> TO USE ARMOR PLATES`}hx('hint',hn);$('hint').classList.toggle('usePlate',hn.startsWith('PRESS'));
+ const walk=P.mode==='walk';let hn='';if(walk&&P.plate<=0){if(canVaultWindow())hn=`<i class="key">${keyName('Space')}</i> VAULT WINDOW`;else if(wp.mag&&W_.rel<=0&&am<=wp.mag*.2&&W_.res>0)hn=`<i class="key">${keyName('KeyR')}</i> RELOAD`;else if(!cf&&P.ar<100&&P.plates>0)hn=`PRESS <i class="key">${keyName('KeyX')}</i> TO USE ARMOR PLATES`}hx('hint',hn);$('hint').classList.toggle('usePlate',hn.startsWith('PRESS'));
  $('alt').style.opacity=air?1:0;
  if(air){
   const k=clamp((P.alt??P.p.y)/240,0,1);

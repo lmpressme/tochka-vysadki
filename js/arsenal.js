@@ -72,11 +72,10 @@ function activateSlot(i){
  w.fireT=9;w.empty=false;w.next=null;w.rel=w.rn=w.slide=w.bolt=w.pulse=w.fl=0;P.ads=0;
  P.hasSmg=w.slots.some(s=>s&&s.id!=='pistol')
 }
-function refillLoadout(){
+function refillLoadout(id){
  const w=W_;
  if(!w.slots)newLoadout();
- if(!w.slots[0]){
-  const id=GUNS.smg.id;
+ if(w.slots[0]?.id!==id){
   w.slots[0]={id,opt:PRIMARY[id].sniper?'long':'iron'}
  }
  for(const slot of w.slots)if(slot){slot.n=firearm(slot.id).mag;slot.ready=0}

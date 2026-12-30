@@ -248,6 +248,17 @@ function lobbyHands(s){
      // Shorten just the flexible antenna's tip so it clears the chin.
      const y=pos.getY(i);
      if(y>1.45&&pos.getZ(i)<-.19&&Math.abs(pos.getX(i)+.098)<.007)pos.setY(i,1.45+.13*(y-1.45))
+     // The headset lead on this model runs through the left shoulder strap.
+     // Guide it beneath the gaiter, stowing its loose end with the headset off.
+     if(i>=12140&&i<=12313){
+      const rise=sm((y-1.496)/.044),out=sm((y-1.579)/.076);
+      pos.setX(i,pos.getX(i)+.039*rise*(1-out));
+      if(SET.helmet===false&&y>1.522)pos.setY(i,1.522+.08*(y-1.522))
+     }
+     // Fold the notched shirt collar inside the gaiter, including its back seam.
+     if(i>=30403&&i<=30976){
+      pos.setXYZ(i,.87*pos.getX(i),y-.014,.875*pos.getZ(i)-.002)
+     }
     }
     if(h<0)continue;
     q.fromBufferAttribute(pos,i).applyMatrix4(SINV[bone]);
@@ -265,12 +276,16 @@ function lobbyHands(s){
   }
   if(patch){
    const p=base.attributes.position.clone(),ch=SOL.bones.indexOf('chs');
-   // Broaden the rear folds enough to cover the base of the neck at any yaw.
+   // Flare the gaiter over the base of the neck. Drop the front edge below
+   // the turning jaw, retaining the higher rim over the back of the collar.
    for(let i=0;i<p.count;i++){
     if(b.getX(i)!==ch)continue;
-    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=sm((y-1.461)/.035)*sm((z+.090)/.112);
-    if(!a||y>1.58||z>.14||Math.abs(x)>.132)continue;
-    p.setXYZ(i,x*(1+.185*a),y+.002*a,z+.024*a)
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    if(y<1.461||y>1.58||z>.14||z<-.152||Math.abs(x)>.132)continue;
+    const rise=sm((y-1.461)/.035),back=rise*sm((z+.090)/.112);
+    const front=sm((-.018-z)/.064),top=sm((y-1.494)/.079);
+    const drop=front*top*(.016+.015*sm((-x-.01)/.064));
+    p.setXYZ(i,x*(1+.185*back+.23*top*sm((.054-z)/.08)),y+.002*back-drop,z+.024*back-.018*front*top)
    }
    g.setAttribute('position',p)
   }
@@ -429,6 +444,7 @@ function lobbyHands(s){
    return [i,b.matrix.clone().multiply(SINV[i])]
   });
   fit(s.mesh.geometry,links);
+  fitSleeveCaps(s);
   cuffR.updateMatrix();
   const frame=fore.matrix.clone().multiply(cuffR.matrix);
   fit(cuffR.geometry,[[0,frame]],true);

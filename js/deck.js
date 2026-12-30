@@ -50,8 +50,9 @@ const DECK=(()=>{
   <div class="dLeft">
    <section class="dPage" data-panel="play">
     ${b('mode','br','<span><b>Королевская битва</b><small>Ищи снаряжение и уходи от зоны. Останься в живых последним.</small></span>')}
-    ${b('mode','ctf','<span><b>Захват флага</b><small>Доставь флаг соперника на базу. Игра до трёх очков.</small></span>')}
+    ${b('mode','ctf','<span><b>Захват флага</b><small>Доставь флаг на базу трижды. Броня восстанавливается сама.</small></span>')}
     <div class="dMap" role="group" aria-label="Карта">${b('map','1','<b>Горный двор</b>'+check)}${b('map','2','<b>Порт</b>'+check)}</div>
+    <div id="flagKit" class="flagKit" role="group" aria-label="Оружие на весь матч" hidden>${Object.keys(guns).map(k=>b('gun',k,k==='karst'?'KARST':guns[k][0])).join('')}</div>
     <label class="dBots" for="dCount"><span>Боты</span><input type="range" id="dCount" min="0" max="30" step="1"><output for="dCount" id="dValue"></output></label>
    </section>
    <section class="dPage" data-panel="gun">
@@ -75,7 +76,7 @@ const DECK=(()=>{
   </div>
   <aside class="dRight">
    <button class="plate" id="dGun" data-to="gun">
-    <span class="plateHead"><span>Оружие <b id="dModel"></b></span>${arrow}</span>
+    <span class="plateHead"><span><span id="dGunTitle">Оружие</span> <b id="dModel"></b></span>${arrow}</span>
     <span class="weaponArt"><canvas id="dThumb" width="640" height="190"></canvas><span class="dAmmo">${icon('mag')}<small id="dMag"></small></span></span>
    </button>
    <div class="plate" id="stats"></div>
@@ -165,11 +166,15 @@ const DECK=(()=>{
   for(const x of byClass('[name=kit]'))x.checked=x.value===SET.kit;
   for(const x of byClass('[name=language]'))x.checked=x.value===SET.language;
   $('callText').textContent=SET.name||profiles[SET.operator].name;$('dPlace').textContent=MAPID===1?'Горный двор':'Порт';
-  $('dNote').textContent=mode==='ctf'?'С этим оружием ты начнёшь раунд.':'Это оружие будет в первом открытом тобой кейсе.';
+  $('flagKit').hidden=mode!=='ctf';
+  $('dGunTitle').textContent=mode==='ctf'?'На старте':'Оружие';
+  $('dGun').title=mode==='ctf'?'Выбрать оружие на весь матч':'Выбрать оружие для первого кейса';
+  $('dNote').textContent=mode==='ctf'?'Оружие остаётся после возрождения. Броня начнёт восстанавливаться через 5 с без урона.':'Это оружие будет в первом открытом тобой кейсе.';
   $('dCount').value=bots;$('dCount').disabled=NET.on&&!NET.host;
   $('dCount').style.setProperty('--v',bots/30*100+'%');
   $('dValue').textContent=String(bots);
   $('dAction').textContent=screen==='play'?(NET.on?'Комната':'Начать матч'):'Назад';
+  if(G.state==='menu')$('go').textContent=NET.on?'В комнату':'Играть';
   $('dTeam').textContent=NET.on?'В комнате · '+(NET.list().length+1):'Комната';
   $('dBank').textContent=lang(SET.language);
   $('maskValue').textContent=masks[faceOption()];

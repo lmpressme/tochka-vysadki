@@ -1,5 +1,6 @@
 /* ===== КОШКА: пусковая в левой руке, крюк на тросе, подтягивание к зданию и выход на крышу ===== */
-const HKR=46,HKV=92,HK={st:0,t:0,cd:0,s:0,d:0,k:0,rk:0,out:0,a:V3(),n:V3(),T:V3(),land:null,rope:null,head:null,vib:0,hint:0,bad:0},HKP=[],HNET=new Map();
+const HOOK_CAPACITY=3,HOOK_RELOAD=10;
+const HKR=46,HKV=92,HK={shots:HOOK_CAPACITY,reload:0,st:0,t:0,cd:0,s:0,d:0,k:0,rk:0,out:0,a:V3(),n:V3(),T:V3(),land:null,rope:null,head:null,vib:0,hint:0,bad:0},HKP=[],HNET=new Map();
 // крюк: шток, кольцо под трос и четыре лапы с заточенными концами; смотрит вдоль -Z
 function mkGrapnel(s=1){const g=new T.Group(),m=M.hkm||(M.hkm=std({color:0x8d9196,roughness:.34,metalness:.85})),d=M.hkd||(M.hkd=std({color:0x1c1f22,roughness:.55,metalness:.5})),add=(ge,q)=>{const x=new T.Mesh(ge,q);x.castShadow=true;g.add(x);return x};
  add(new T.LatheGeometry([[0,-.062],[.0035,-.056],[.0075,-.040],[.0085,-.028],[.0060,-.020],[.0060,.030],[.0085,.034],[.0085,.044],[.0050,.048],[0,.048]].map(a=>new T.Vector2(...a)),18).rotateX(Math.PI/2),m);add(new T.TorusGeometry(.0085,.0022,8,18).translate(0,0,.056).rotateY(0),m);
@@ -30,15 +31,41 @@ function buildHook(){const L=VMD.hook=mkLauncher();L.visible=false;rig.add(L);HK
  const put=(p,f)=>{for(const[a,b]of[[1.52,.41],[-1.52,.41],[.85,.35],[-.85,.35],[0,.95],[1.1,-.2],[-1.1,-.2],[0,1.4]]){const x=p.x+f.x*b+f.z*a,z=p.z+f.z*b-f.x*a,y=floorY(x,z,p.y+.5),o=V3(x,y+.02,z);if(hits(o,.24,.5)||HKP.some(h=>h.p.distanceTo(o)<14))continue;const g=new T.Group(),m=mkLauncher();m.rotation.set(0,0,Math.PI/2-.04);m.position.y=.022;g.add(m);g.position.set(x,y,z);g.rotation.y=rand(6.28);g.scale.setScalar(1.35);g.traverse(q=>{if(q.isMesh){q.material=q.material.clone();q.material.envMapIntensity=lerp(.3,.95,sky(V3(x,y+.5,z)))}});scene.add(g);const gl=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:new T.Color(1.35,.62,.16),map:G.glTex,transparent:true,opacity:.3,blending:T.AdditiveBlending,depthWrite:false}));gl.position.set(x,y+.10,z);scene.add(gl);HKP.push({g,gl,p:V3(x,y+.10,z),t:0});return 1}return 0};
  for(const t of[1,2])put(V3(FL[t].home.x,FL[t].home.y+.1,FL[t].home.z).add(V3(0,0,1.2)),V3(0,0,1));BOX.forEach((b,i)=>{if(i%2===0)put(b.p,b.f)})}
 function hookActs(tryA){for(const h of HKP)if(!h.t)tryA(h.p,2.6,'TAKE',P.hook?'YOU ALREADY HAVE ONE':'GRAPPLING HOOK',()=>{if(P.hook)return;h.t=1;h.g.visible=false;P.hook=1;play('pick',{v:.8});play('boltgo',{v:.4,r:.8});pickup('hook','GRAPPLING HOOK','#d9661a');msg(keyName('KeyZ')+': FIRE THE HOOK AT A WALL OR ROOF',4);say('loot',1,.5,.2)},.16)}
-function hookReset(all){if(HK.st)hookDrop(1);HK.st=0;HK.cd=0;HK.k=0;HK.out=0;if(HK.rope)HK.rope.visible=HK.head.visible=false;for(const h of HNET.values())h.on=0;if(all){P.hook=0;for(const h of HKP){h.t=0;h.g.visible=true}}}
+// Только фактический пуск тратит заряд. Последний трос можно отпустить
+// в любой момент, даже если уже идёт перезарядка.
+function refillHook(){
+ if(HK.st)hookDrop(1);
+ Object.assign(HK,{shots:HOOK_CAPACITY,reload:0,st:0,cd:0,k:0,out:0,t:0,rk:0,vib:0});
+ if(HK.rope)HK.rope.visible=HK.head.visible=false
+}
+function hookReset(all){
+ refillHook();
+ for(const h of HNET.values())h.on=0;
+ if(all){
+  const equipped=MD===MODES.ctf;
+  P.hook=+equipped;
+  for(const h of HKP){h.t=+equipped;h.g.visible=h.gl.visible=!equipped}
+ }
+}
+function tickHookReload(dt){
+ if(HK.reload<=0)return;
+ HK.reload-=dt;
+ if(HK.reload>1e-6)return;
+ HK.reload=0;HK.shots=HOOK_CAPACITY;
+ if(P.hook&&standing(P))play('boltgo',{v:.30,r:1.28,rv:0})
+}
 /* --- куда выйти: крыша над точкой зацепа и место перед свесом, откуда туда подняться --- */
 const colTop=(x,z,lo,hi)=>{let m=-99;for(const c of near(x-.02,x+.02,z-.02,z+.02))if(!c.off&&!c.nb&&!c.glass&&x>c.a.x&&x<c.b.x&&z>c.a.z&&z<c.b.z&&c.b.y>m&&c.b.y>=lo&&c.b.y<=hi)m=c.b.y;return m};
 function hookPlan(p,n,from){const h=Math.abs(n.y)<.5?V3(n.x,0,n.z).normalize():V3(from.x-p.x,0,from.z-p.z).normalize();if(!(h.lengthSq()>.5))h.set(0,0,1);let land=null,top=0;for(const d of n.y>.5?[0,.3,.6,-.3,-.6]:[.38,.65,.95,1.3]){const x=p.x-h.x*d,z=p.z-h.z*d;let y=colTop(x,z,p.y-.35,p.y+(n.y>.5?.6:4.6));if(y<-9)continue;let q=V3(x,y+.012,z);for(let i=0;i<4;i++){const b=hits(q,PR_*.9,1.2);if(!b)break;if(b.b.y-q.y<.5)q.y=b.b.y+.012;else{q=null;break}}if(q){land=q;top=q.y;break}}
  let o=0;if(land)for(let d=0;d<1.7;d+=.1){const x=land.x+h.x*d,z=land.z+h.z*d;let c_=0;for(const c of near(x-.3,x+.3,z-.3,z+.3))if(!c.off&&c.b.y>land.y-1.6&&c.a.y<land.y+.2&&x+.3>c.a.x&&x-.3<c.b.x&&z+.3>c.a.z&&z-.3<c.b.z){c_=1;break}if(c_)o=d+.12}if(o>1.7&&n.y<.5)land=null; // над точкой перекрытие без края: это стена внутри дома
  const e=land&&o<=1.7?V3(land.x+h.x*o,0,land.z+h.z*o):null;const T_=land?!e||n.y>.5&&from.y>land.y+.4?V3(land.x,land.y+1.3,land.z):V3(e.x,land.y-.55,e.z):p.clone().addScaledVector(h,.62).add(V3(0,n.y<-.5?-1.2:n.y>.5?1.3:-.15,0));return{land,edge:e,h,T:T_}}
 function hookRay(){const o=cam.position.clone(),d=V3(0,0,-1).applyQuaternion(cam.quaternion);let u=0,w=null,g=null;for(let i=0;i<4;i++){w=ray(o.clone().addScaledVector(d,u),d,HKR-u);if(w&&w.c.glass){g=g||[w.c,w.p,d];u+=w.t+.06;continue}break}const t=w?u+w.t:HKR,p=o.clone().addScaledVector(d,t),ok=!!w&&!w.c.ground&&!w.c.car&&!w.c.door&&t>2.2&&t<HKR;return{ok,p,n:w?w.n:V3(0,1,0),t,d,w,g}}
-function hookFire(){if(P.prone&&!changeStance(false,false))return;const w=W_;if(HK.st||HK.cd>0||P.mode!=='walk'||P.plate>0||w.gren>0||w.knife>0||w.next)return;w.rel=0;P.ads=0;HK.st=1;HK.t=0;play('foley',{v:.7})}
-function hookGo(){const r=hookRay();HK.ok=r.ok;HK.d=r.t;HK.a.copy(r.p);HK.n.copy(r.n);HK.w=r.w;HK.s=0;HK.st=2;HK.t=0;HK.rk=1;HK.vib=1;if(r.g)breakGlass(r.g[0],r.d.clone().multiplyScalar(1.3));play('hookf',{v:.9});jolt([.05,.12,.9],[.5,-.12,.25]);gunJolt([0,.1,.25],[.5,0,.3]);alertAll(P.p,22);netEv('hook',{s:1,a:rv3(HK.a)});PN.add(muzHook(.7),V3(r.d.x*3,r.d.y*3+.3,r.d.z*3),{life:.7,s0:.05,s1:.4,c:[.75,.75,.72],a:.25,drag:4})}
+function hookFire(){
+ if(!P.hook||HK.shots<=0||HK.reload>0)return;
+ if(P.prone&&!changeStance(false,false))return;const w=W_;if(HK.st||HK.cd>0||P.mode!=='walk'||P.plate>0||w.gren>0||w.knife>0||w.next)return;w.rel=0;P.ads=0;HK.st=1;HK.t=0;play('foley',{v:.7})}
+function hookGo(){
+ if(--HK.shots===0)HK.reload=HOOK_RELOAD;
+ const r=hookRay();HK.ok=r.ok;HK.d=r.t;HK.a.copy(r.p);HK.n.copy(r.n);HK.w=r.w;HK.s=0;HK.st=2;HK.t=0;HK.rk=1;HK.vib=1;if(r.g)breakGlass(r.g[0],r.d.clone().multiplyScalar(1.3));play('hookf',{v:.9});jolt([.05,.12,.9],[.5,-.12,.25]);gunJolt([0,.1,.25],[.5,0,.3]);alertAll(P.p,22);netEv('hook',{s:1,a:rv3(HK.a)});PN.add(muzHook(.7),V3(r.d.x*3,r.d.y*3+.3,r.d.z*3),{life:.7,s0:.05,s1:.4,c:[.75,.75,.72],a:.25,drag:4})}
 function hookBite(){HK.vib=1;if(!HK.ok){HK.st=4;HK.t=0;if(HK.w)puff(HK.a,HK.n,HK.w.c.m,1);if(HK.w)play('hookh',{v:.5,pos:HK.a,max:80,r:.8});msg('NOTHING TO HOOK ONTO',1.3);return}
  play('hookh',{v:1,pos:HK.a,max:90,rv:.2});puff(HK.a,HK.n,HK.w.c.m,1.6);const q=hookPlan(HK.a,HK.n,P.p);HK.land=q.land;HK.edge=q.edge;HK.h=q.h;HK.T.copy(q.T);HK.st=3;HK.t=0;HK.bad=0;HK.pl=1e9;HK.reel=play('hookr',{v:.55,rv:0});P.slide=0;P.cr=false;P.runOn=P.runOn&&!!K.KeyW;jolt([0,.5,-3.4],[-1.1,0,0]);gunJolt([0,-.3,.8],[1.2,0,-.6]);P.trauma=Math.max(P.trauma,.35);if(P.ground){P.v.y=Math.max(P.v.y,4.2);P.ground=false;P.air=.2;play('foley',{v:.9})}}
 function hookDrop(q){if(!HK.st)return;if(HK.reel)hush(HK.reel);HK.reel=null;if(HK.st>1&&!q)play('hookd',{v:.6});netEv('hook',{s:0});HK.st=HK.st===3||HK.st===2?4:0;HK.t=0;HK.cd=.55;HK.vib=1}
@@ -50,7 +77,7 @@ function hookPull(dt,want){const v=P.v,c=V3(P.p.x,P.p.y+1.1,P.p.z),u=V3().subVec
  HK.bad=HK.pl-l<2.2*dt?HK.bad+dt:Math.max(0,HK.bad-dt*2);HK.pl=l;if(l<1.05||HK.bad>.16&&HK.t>.25||HK.t>4){if(hookClimb())return;
   // на пути забор или уступ: перелезаем через него, трос продолжает тянуть
   const q=Math.hypot(u.x,u.z)||1,up=HK.bad>.05&&l>1.05&&!!hits(V3(P.p.x+u.x/q*.14,P.p.y,P.p.z+u.z/q*.14),PR_,P.h)&&!hits(V3(P.p.x,P.p.y+.3,P.p.z),PR_,P.h);if(up)v.y=Math.max(v.y,7.5);if(l<1.05||HK.bad>(up?1.1:P.ground?.14:.45)||HK.t>4){hookDrop();if(l<1.05){v.multiplyScalar(.35);v.y=Math.max(v.y,3)}}}}
-function updHook(dt){const alive=P.mode==='walk';HK.cd-=dt;HK.rk=damp(HK.rk,0,9,dt);HK.vib=damp(HK.vib,0,HK.st===2?1.2:6,dt);if(E.KeyZ){if(HK.st===3||HK.st===2)hookDrop();else if(P.hook&&P.mode!=='car')hookFire();else E.KeyQ=1}
+function updHook(dt){tickHookReload(dt);const alive=P.mode==='walk';HK.cd-=dt;HK.rk=damp(HK.rk,0,9,dt);HK.vib=damp(HK.vib,0,HK.st===2?1.2:6,dt);if(E.KeyZ){if(HK.st===3||HK.st===2)hookDrop();else if(P.hook&&P.mode!=='car')hookFire();else E.KeyQ=1}
  if(HK.st){E.KeyR=E.KeyG=E.KeyX=E.Digit4=E.KeyV=0;if(!alive&&P.mode!=='mantle')hookDrop(1)}
  if(HK.st===1){HK.t+=dt;if(HK.t>.17)hookGo()}else if(HK.st===2){HK.s+=HKV*dt;if(HK.s>=HK.d){HK.s=HK.d;hookBite()}}else if(HK.st===4){HK.t+=dt;if(HK.t>.30)HK.st=0}
  HK.k=damp(HK.k,HK.st&&P.mode==='walk'&&!(HK.st===4&&HK.t>.12)?1:0,HK.st===1?19:12,dt);for(const h of HKP){h.gl.visible=!h.t&&!P.hook;if(h.gl.visible){h.gl.quaternion.copy(cam.quaternion);h.gl.material.opacity=.26+.12*Math.sin(G.t*3.1)}}}
@@ -63,4 +90,21 @@ function hookRope(dt){const on=HK.st>=2,R_=HK.rope;R_.visible=HK.head.visible=on
  for(const h of HNET.values()){const q=h.q.e;if(!h.on||!q||!q.on||q.st==='dead'){h.on=0;h.rope.visible=h.head.visible=false;continue}h.s+=HKV*dt;h.t+=dt;const m=q.j.haL.clone(),d=h.a.distanceTo(m),k=clamp(h.s/d,.03,1);if(k>=1&&!h.b){h.b=1;play('hookh',{v:.8,pos:h.a,max:70});puff(h.a,V3().subVectors(m,h.a).normalize(),'concrete',1)}if(h.t>5)h.on=0;const e=m.clone().lerp(h.a,k);h.rope.visible=h.head.visible=true;h.rope.upd(m,e,k<1?.16:.012,G.t);h.head.position.copy(e);h.head.quaternion.setFromUnitVectors(_hz,V3().subVectors(h.a,m).normalize())}}
 function hookNet(q,d){let h=HNET.get(q.id);if(!d.s){if(h)h.on=0;return}if(!h){h={q,rope:mkRope(),head:mkGrapnel(1.7),a:V3()};scene.add(h.head);HNET.set(q.id,h)}Object.assign(h,{q,on:1,s:0,t:0,b:0});h.a.set(...d.a);if(q.e)play('hookf',{v:.7,pos:q.e.p,max:60})}
 /* --- интерфейс: значок у прицела, когда есть за что зацепиться --- */
-function hookHud(){const e=$('hkT'),i=$('hkI');i.style.display=P.hook?'':'none';if(!P.hook){e.style.opacity=0;return}i.style.opacity=HK.st?1:HK.cd>0?.35:.95;i.classList.toggle('on',HK.st>0);let s=0;if(!HK.st&&P.mode==='walk'&&P.ads<.1&&HK.cd<=0){const r=hookRay();s=r.ok&&r.t>5?r.t:0}if(s)tx('hkD',Math.round(s)+'M');e.style.opacity=s?1:0}
+function hookHud(){
+ const e=$('hkT'),i=$('hkI');
+ i.style.display=P.hook?'':'none';
+ if(!P.hook){e.style.opacity=0;return}
+ const loading=HK.reload>0;
+ i.classList.toggle('on',HK.st>0);
+ i.classList.toggle('reloading',loading);
+ i.style.opacity=HK.st||loading?1:HK.cd>0?.42:.96;
+ tx('hkN',loading?Math.max(1,Math.ceil(HK.reload-1e-6))+'s':HK.shots);
+ const pct=loading?1-HK.reload/HOOK_RELOAD:HK.shots/HOOK_CAPACITY;
+ i.style.setProperty('--supply',pct);
+ let s=0;
+ if(!loading&&!HK.st&&P.mode==='walk'&&P.ads<.1&&HK.cd<=0){
+  const r=hookRay();s=r.ok&&r.t>5?r.t:0
+ }
+ if(s)tx('hkD',Math.round(s)+'M');
+ e.style.opacity=s?1:0
+}

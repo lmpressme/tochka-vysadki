@@ -1,3 +1,51 @@
+// Shared profile of the padded straps in the chest's bind frame. Distances in mm.
+// The broad front meets the plate and the rear tail tucks under the pack.
+function strapRadius(angle){
+ return 188+31*(1-sm((angle-8)/42))+12*sm((angle-98)/30)-24*sm((angle-132)/17)
+}
+
+// Tailor only the raised sleeve caps where they press against the padded sling.
+// This runs after gripping a weapon, once per change, on a fresh lobby copy.
+function fitSleeveCaps(s){
+ const {position:p,skinIndex:si,skinWeight:sw}=s.mesh.geometry.attributes;
+ const arms=SOL.bones.map(name=>name==='uaL'||name==='uaR');
+ const frames=s.mesh.skeleton.bones.map((b,i)=>{
+  b.updateMatrix();return b.matrix.clone().multiply(SINV[i])
+ });
+ const inv=frames[SOL.bones.indexOf('chs')].clone().invert();
+ for(const frame of frames)frame.premultiply(inv);
+ const v=V3(),m=new T.Matrix4(),a=m.elements;
+ for(let i=0;i<p.count;i++){
+  if(p.getY(i)<1.21||Math.abs(p.getX(i))>.40)continue;
+  let under=false;
+  for(let k=0;k<4;k++)if(arms[si.getComponent(i,k)]&&sw.getComponent(i,k)>.001)under=true;
+  if(!under)continue;
+  // Blend the same four bone transforms as the skin shader, including scale.
+  a.fill(0);
+  for(let k=0;k<4;k++){
+   const weight=sw.getComponent(i,k);if(!weight)continue;
+   const tr=frames[si.getComponent(i,k)].elements;
+   for(let j=0;j<16;j++)a[j]+=tr[j]*weight
+  }
+  v.fromBufferAttribute(p,i).applyMatrix4(m).multiplyScalar(1000);
+  const x=Math.abs(v.x),y=v.y-1370,d=-v.z-10;
+  if(x>253||y<0)continue;
+  const angle=Math.atan2(y,d)*180/Math.PI,r=Math.hypot(y,d);
+  const f=sm(y/58)*sm((127-angle)/21)*sm((253-x)/76);
+  if(!f)continue;
+  const bound=strapRadius(angle)-12;
+  // Let the loose material roll out to the side at the front of each shoulder.
+  const move=f*sm((r-187)/53)*sm((54-angle)/31);
+  v.x+=Math.sign(v.x)*move*41;
+  const radius=r-f*Math.min(Math.max(0,r-bound),35);
+  v.y=1370+y*radius/r;v.z=-10-d*radius/r;
+  if(Math.abs(m.determinant())<.001)continue;
+  v.multiplyScalar(.001).applyMatrix4(m.invert());
+  p.setXYZ(i,v.x,v.y,v.z)
+ }
+ p.needsUpdate=true
+}
+
 // The lobby keeps its own sewn webbing. Coordinates follow the rest pose in millimetres.
 function fitLobbyVest(s,kit){
  const anchor=s.B.chs;
@@ -34,12 +82,14 @@ function fitLobbyVest(s,kit){
  texture.wrapS=T.RepeatWrapping;
  const p=[],uv=[],idx=[],col=[];
  const point=(x,y,d)=>V3(x*.001,y*.001,-d*.001);
- function cloth(nx,ny,row,brightness,fn,repeats=1){
+ function cloth(nx,ny,row,brightness,fn,repeats=1,lengthwise=false){
   const offset=p.length/3;
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
    const a=i/nx,b=j/ny,r=fn(a,b);
    const c=brightness*(r[3]??1),n=p.length/3;
-   p.push(.001*r[0],.001*r[1],-.001*r[2]);col.push(c,c,c);uv.push(a*repeats,1-(row+.012+.976*b)/4);
+   p.push(.001*r[0],.001*r[1],-.001*r[2]);col.push(c,c,c);
+   const s=lengthwise?b:a,t=lengthwise?a:b;
+   uv.push(s*repeats,1-(row+.012+.976*t)/4);
    if(j&&i)idx.push(n-nx-2,n,n-nx-1,n-nx-2,n-1,n)
   }
  }
@@ -82,40 +132,53 @@ function fitLobbyVest(s,kit){
  }
  // Shoulder pads continue over the collar. Their flat centre catches the key light.
  for(const sign of [-1,1]){
-  const path=[[1401,202],[1413,193],[1428,177],[1450,162],[1470,140],[1490,115],[1506,87],[1516,55],[1520,17],[1516,-22],[1501,-63],[1477,-105],[1442,-133]];
   const pad=(a,t,extra=0)=>{
-   const k=Math.min(path.length-2,Math.floor(t)),u=t-k;
-   const y=lerp(path[k][0],path[k+1][0],u),d=lerp(path[k][1],path[k+1][1],u);
-   const depth=extra-8*a**4,angle=Math.atan2(path[k][1]-path[k+1][1],path[k+1][0]-path[k][0]);
-   return [sign*(136-8*sin(t/12)+a*38),y+depth*Math.sin(angle)+39*sin(t/12)**2,d+depth*Math.cos(angle)+21*sin(t/12)*Math.cos(t/12*Math.PI),1-.46*a**4]
+   const angle=5+t*(6.5+.43*t),theta=angle*Math.PI/180;
+   const radius=strapRadius(angle)+extra-4*a**4;
+   return [sign*(137-3*sin(t/12)+a*33),1370+radius*Math.sin(theta),10+radius*Math.cos(theta),1-.35*a**4]
   };
   // The lining closes the space between the curved webbing and the trapezius.
   // It stays on the chest when the arm lifts and the sleeve moves underneath.
   cloth(22,28,0,.54,(u,v)=>{
-   const a=2*u-1,t=5+7*v;
-   const [x,y,d]=pad(a,t,-12);
-   return [x+sign*(8+25*a),y-5-21*a*a,d-3,.7+.19*sin(u)]
-  },.75);
+   const a=2*u-1,t=1+11*v;
+   const [x,y,d]=pad(a,t,-17-22*a*a);
+   return [x+sign*(5+30*a),y,d,.7+.19*sin(u)]
+  },1.9,true);
   for(const side of [-1,1])cloth(7,28,0,.39,(u,v)=>{
-   const [x,y,d]=pad(side,5+7*v,-12);
-   return [x+sign*(8+25*side)*(1-u),y-26-41*u,d-3+7*u]
+   const [x,y,d]=pad(side,1+11*v,-39-49*u);
+   return [x+sign*(5+30*side)*(1-u),y,d]
   });
-  cloth(16,36,0,.61,(u,v)=>pad(2*u-1,12*v),.56);
-  for(const a of [-.93,.93])tube(path.map((_,k)=>pad(a,k,1.4)),2.5,.33);
-  for(let m=0;m<3;m++){
-   const start=2.6+m*1.56;
-   cloth(16,5,3,m===1?.39:.89,(u,v)=>pad(2*u-1,start+v*.86,4+1.7*sin(v)),.65)
+  cloth(16,48,0,.73,(u,v)=>pad(2*u-1,12*v),2,true);
+  // Sew the open front into the plate bag beneath the adjustment buckle.
+  cloth(16,8,0,.58,(u,v)=>pad(2*u-1,-.7*(1-v),-21*(1-v)**2),.08,true);
+  for(const a of [-.93,.93])tube(Array.from({length:25},(_,k)=>pad(a,k/2,1.4)),2.5,.33);
+  const loops=[2.65,4.18,5.72,7.25,9.67,10.42];
+  for(const start of loops){
+   const len=start>9?.55:.86;
+   const tone=(start===4.18||start===10.42) ? .39 : .81;
+   cloth(16,5,3,tone,(u,v)=>pad(2*u-1,start+v*len,3+1.7*sin(v)),.65);
+   for(const side of [-1,1])cloth(4,4,0,.47,(u,v)=>pad(side*(1-.08*u),start+v*len,3-10*u))
   }
   for(const a of [-1,1]){
    // Turn the edges into the shirt and bind both sides with a raised seam.
-   cloth(5,40,0,.39,(u,v)=>pad(a*(.985-.16*u),12*v,-31*u));
-   for(let i=0;i<32;i++)cloth(1,1,0,1.85,(u,v)=>pad(a*(.82+.04*u),.45+(i+v*.56)*.34,1.2));
-   for(let i=0;i<3;i++)cloth(4,3,0,.47,(u,v)=>pad(a*(1-.08*u),2.6+1.56*i+.86*v,4.2-10*u));
+   cloth(5,48,0,.39,(u,v)=>pad(a*(.985-.16*u),12*v,-31*u),2,true);
+   for(let i=0;i<50;i++)cloth(1,1,0,1.32,(u,v)=>pad(a*(.76+.042*u),.45+(i+v*.57)*.22,1.1))
   }
   for(const t of [1.35,2.42])tube([-.82,-.76,0,.76,.82].map(a=>pad(a,t,5)),2.9,.1);
   for(const a of [-.8,.8])tube([1.25,1.4,2.28,2.52].map(t=>pad(a,t,5)),3,.12);
   cloth(12,5,3,.46,(u,v)=>pad(1.3*u-.65,1.36+1.03*v,4.4),.54);
  }
+ // Inner shoulder yoke. When the elbow comes forward with a long rifle the
+ // back of the original open sleeve separates from the carrier at the seam.
+ cloth(26,16,2,.43,(u,v)=>{
+  const a=2*Math.PI*u,b=sin(v);
+  return [225+57*b*Math.cos(a),1445+73*Math.cos(v*Math.PI),-15+41*b*Math.sin(a),.86+.09*sin(4*v+u)]
+ });
+ // The gusset spans the opening between the neck gaiter and the back panel.
+ cloth(32,16,0,.44,(u,v)=>{
+  const a=2*u-1;
+  return [158*a,1503+22*sin(v)-31*a*a-34*v,-18-155*v,.71+.15*sin(u)]
+ });
  // Piping and zip teeth follow the curved utility pocket above the magazines.
  cloth(30,10,0,.95,(u,v)=>[74+67*(2*u-1),1294+57*v,287-5*(2*u-1)**4-4*(2*v-1)**4+.9*sin(3*u+v),.64+.42*sin(v)]);
  cloth(32,4,3,.25,(u,v)=>[9+132*u,1334+10*v,289-4*(2*u-1)**4],1.4);

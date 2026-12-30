@@ -10,6 +10,18 @@ function zoneAt(t){let i=0;for(;i<ZS.length;i++){const[w,s]=ZS[i],a=ZN.L[i],b=ZN
 const inGas=p=>MD.zone&&Math.hypot(p.x-ZN.x,p.z-ZN.z)>ZN.r;
 function buildModes(){const g=new T.CylinderGeometry(1,1,1,160,1,true);gasM=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:{value:NZ},T:{value:0},r:{value:100}},vertexShader:'varying vec3 w;varying vec2 u;varying float d;void main(){u=uv;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 v=viewMatrix*p;d=-v.z;gl_Position=projectionMatrix*v;}',fragmentShader:'varying vec3 w;varying vec2 u;varying float d;uniform sampler2D t;uniform float T,r;void main(){float a=u.x*r*.42;vec2 q=vec2(a,w.y*.05);float n=texture2D(t,q*.21+vec2(T*.006,-T*.013)).r*.55+texture2D(t,q*.63+vec2(-T*.017,-T*.024)).g*.30+texture2D(t,q*1.9-vec2(0.,T*.05)).b*.15;float h=smoothstep(46.,4.,w.y+n*16.);float k=smoothstep(.30,.72,n)*h;float f1=texture2D(t,vec2(a*.55,w.y*.012-T*.045)).r,f2=texture2D(t,vec2(a*.31+.37,w.y*.020-T*.028)).g;float fil=pow(clamp(1.-abs(f1-f2)*7.,0.,1.),3.)*h;float ft=exp(-max(w.y,0.)*.55);vec3 c=mix(vec3(.03,.16,.46),vec3(.22,.62,1.),smoothstep(.36,.75,n));c+=vec3(.42,.86,1.)*(fil*.85+ft*.55);gl_FragColor=vec4(c,clamp(k*.52+h*.13+fil*.40+ft*.36*h,0.,.88)*smoothstep(.2,5.,d));}'}));gasM.frustumCulled=false;gasM.renderOrder=4;gasM.visible=false;scene.add(gasM);for(const t of[1,2])FL[t]=mkFlag(t)}
 /* --- флаги --- */
+// Восстановление идёт и при движении, и за рулём. Урон прерывает его.
+// Собственный таймер не зависит от коррекции сетевых часов хозяином.
+const FLAG_ARMOR={max:150,delay:5,rate:50};
+function tickFlagArmor(dt){
+ if(!standing(P)||G.done||P.ar>=FLAG_ARMOR.max)return;
+ const wait=Math.min(dt,P.armorWait);
+ P.armorWait-=wait;
+ if(dt<=wait)return;
+ const value=P.ar+FLAG_ARMOR.rate*(dt-wait);
+ P.ar=value>=FLAG_ARMOR.max-1e-6?FLAG_ARMOR.max:value;
+ if(P.ar===FLAG_ARMOR.max)play('pick_armor',{v:.32,rv:0})
+}
 const FL=[null,null,null],SC=[0,0,0];
 function mkFlag(t){const g=new T.Group(),pole=new T.Mesh(new T.CylinderGeometry(.022,.028,2.5,10).translate(0,1.25,0),M.bright),cg=new T.PlaneGeometry(1.25,.82,16,6);cg.translate(.64,2.0,0);const tex=canvas(256,168,(c,w,h)=>{c.fillStyle=t===1?'#1559d8':'#d2281a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.save();c.translate(w/2,h/2);if(t===1){c.beginPath();for(let i=0;i<3;i++){c.moveTo(-46,30-i*28);c.lineTo(0,-4-i*28+8);c.lineTo(46,30-i*28);c.lineTo(46,14-i*28);c.lineTo(0,-20-i*28+8);c.lineTo(-46,14-i*28)}c.fill()}else{c.rotate(Math.PI/4);c.fillRect(-32,-32,64,64);c.fillStyle='#d2281a';c.fillRect(-18,-18,36,36);c.fillStyle='#fff';c.fillRect(-7,-7,14,14)}c.restore()});const cl=new T.Mesh(cg,std({map:tex,side:T.DoubleSide,roughness:.75}));cl.castShadow=pole.castShadow=true;g.add(pole,cl);
  const h=WORLD.flags[t-1],home=V3(h[0],0,h[1]);home.y=floorY(h[0],h[1],.6);const ring=new T.Mesh(new T.RingGeometry(1.45,1.62,56).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:new T.Color(TC[t]).multiplyScalar(2.4),transparent:true,opacity:.8,depthWrite:false}));ring.position.copy(home).y+=.03;const beam=new T.Mesh(new T.CylinderGeometry(.55,.75,9,24,1,true).translate(0,4.5,0),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{c:{value:new T.Color(TC[t])}},vertexShader:'varying float h;void main(){h=position.y/9.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;uniform vec3 c;void main(){gl_FragColor=vec4(c*.55,pow(clamp(1.-h,0.,1.),2.2)*.42);}'}));beam.position.copy(home);scene.add(g,ring,beam);g.visible=ring.visible=beam.visible=false;return{t,g,cl,ring,beam,home,p:home.clone(),st:0,by:null,tm:0,rot:t===1?.4:3.5}}
@@ -38,12 +50,12 @@ br:{n:'BATTLE ROYALE',downs:true,loot:true,zone:true,
  drop(){},kill(by,v){if(v.bot&&!v.net)v.bot.alive=false;if(v.net)NET.fell(v.net)},
  died(by){G.place=G.left;P.back=BACK;this.count();if(squad())return;if(NET.on){setTimeout(()=>{if(G.state==='play'||G.state==='pause')spectate(by)},2100)}else setTimeout(()=>endGame(false),2100)}},
 ctf:{n:'CAPTURE THE FLAG',downs:false,loot:false,zone:false,
- start(){gasM.visible=false;SC[1]=SC[2]=0;for(const t of[1,2])setFlag(t,0,null,null,1);const R=['a','a','d','m'],c=[0,0,0];for(const b of BOTS){b.role=R[c[b.team]++%4];b.t=rand(.2,2)}},
+ start(){G.flagPrimary=SET.primary;gasM.visible=false;SC[1]=SC[2]=0;for(const t of[1,2])setFlag(t,0,null,null,1);const R=['a','a','d','m'],c=[0,0,0];for(const b of BOTS){b.role=R[c[b.team]++%4];b.t=rand(.2,2)}},
  base(t){const f=FL[t],s=t===1?-1:1;for(let i=0;i<40;i++){const x=f.home.x+s*rand(-1,5),z=f.home.z+rand(-9,9);if(freeAt(x,z)&&Math.hypot(x-f.home.x,z-f.home.z)>2.4&&!roofAt(x,z))return V3(x,gY(x,z),z)}return randFree(f.home.x,f.home.z,2,8)},
  // пути к чужому флагу: центр, края двора и обходы за забором
  lane(){const z=pick(PORT?[-34,-24,-24,-11,0,11,22,26]:[-21,-13,-11,0,11,13,21,24]);return randFree(rand(-9,9),z,0,4,0)},
  yaw:t=>t===1?-Math.PI/2:Math.PI/2,
- tick(dt){P.gas=0;if(NET.auth()&&!G.done){for(const b of BOTS)if(!b.e&&G.time>b.t){standAt(b,this.base(b.team),this.yaw(b.team));b.e.goalT=0;b.via=this.lane()}
+ tick(dt){tickFlagArmor(dt);P.gas=0;if(NET.auth()&&!G.done){for(const b of BOTS)if(!b.e&&G.time>b.t){standAt(b,this.base(b.team),this.yaw(b.team));b.e.goalT=0;b.via=this.lane()}
    const L=everyone().filter(a=>standing(a)&&a.team&&(a===P?P.mode!=='fall':a.st==='hunt'));for(const t of[1,2]){const f=FL[t];if(f.st===1){const a=f.by;if(!a||!standing(a)||a!==P&&!a.on){setFlag(t,2,null,f.p.clone());continue}f.p.copy(a.p);if(d2(a.p,FL[a.team].home)<2.1&&Math.abs(a.p.y-FL[a.team].home.y)<2){const w=a.team;setFlag(t,0,null,null,1);netEv('flag',{t,s:0,b:null,p:[0,0,0]});addScore(w,a)}continue}
     for(const a of L)if(Math.abs(a.p.y-f.p.y)<1.6&&d2(a.p,f.p)<1.4){if(a.team!==t&&!a.flag){setFlag(t,1,a);break}if(a.team===t&&f.st===2){setFlag(t,0,a);break}}if(f.st===2&&(f.tm-=dt)<=0)setFlag(t,0,null)}
    if(G.time>600)finish({team:SC[1]===SC[2]?0:SC[1]>SC[2]?1:2})}
@@ -67,7 +79,10 @@ function setBots(n){const o=BOTS;if(n===o.length)return;const hs=[...NET.list()]
 function gasHurt(d){if(P.god)return;P.hp-=d;P.hurtT=0;G.gz=1;if(Math.random()<.5)play('hurt',{v:.3});if(P.hp<=0)playerDown(null,'gas')}
 /* смерть игрока: одна дорога для пуль, взрывов, падения и газа */
 function playerDown(by,part){if(P.mode==='dead'||P.mode==='spec')return;resetStance();P.hp=0;P.mode='dead';P.deadT=0;P.resp=undefined;W_.rel=0;stopPlate();play('down',{v:.9,r:.7});say(squad()&&VO.wound?'wound':'dead',4,1,.2);G.deaths=(G.deaths||0)+1;P.by=by&&by!==P?by.id:null;netEv('pd',{by:by?by===P?NET.id:by.id:null,k:part,p:rv3(eyeP())});onKill(by,P,part);MD.died(by)}
-function respawnP(){resetStance();const p=MD.base(P.team);Object.assign(P,{hp:100,ar:100,mode:'walk',plates:Math.max(P.plates,2),frags:Math.max(P.frags,1),hasSmg:true,h:1.8,eye:1.66,step:0,cr:false,slide:0,roll:0,ads:0,ground:true,air:0,landT:0,prot:2,hurtT:9,yaw:MD.yaw(P.team),pitch:0,mant:null,plate:0,resp:undefined,flag:0});P.p.copy(p);P.v.set(0,0,0);W_.res=Math.max(W_.res,120);refillLoadout();G.hurt=G.arm=G.bl=G.gz=0;play('foley',{v:1});hudGun()}
+function respawnP(){
+ resetStance();refillHook();
+ const p=MD.base(P.team);
+ Object.assign(P,{hp:100,ar:FLAG_ARMOR.max,armorWait:0,mode:'walk',plates:0,plQ:0,hook:1,frags:Math.max(P.frags,1),hasSmg:true,h:1.8,eye:1.66,step:0,cr:false,slide:0,roll:0,ads:0,ground:true,air:0,landT:0,prot:2,hurtT:9,yaw:MD.yaw(P.team),pitch:0,mant:null,plate:0,resp:undefined,flag:0});P.p.copy(p);P.v.set(0,0,0);W_.res=Math.max(W_.res,120);refillLoadout(G.flagPrimary);G.hurt=G.arm=G.bl=G.gz=0;play('foley',{v:1});hudGun()}
 /* наблюдение за живым после гибели в сетевой игре */
 function spectate(by){const L=EN.filter(e=>e.on&&e.st!=='dead'),t=by&&L.includes(by)?by:L.find(e=>e.net&&e.team===P.team)||L[0];P.mode='spec';P.sp_=t||null;msg('SPECTATING'+(t?': '+t.name:''),3)}
 function specCam(){let t=P.sp_;if(!t||!t.on||t.st==='dead'){const L=EN.filter(e=>e.on&&e.st!=='dead');t=P.sp_=L.find(e=>e.net)||L[0]||null}if(!t)return;const y=t.yaw,b=V3(Math.sin(y)*3.1+Math.cos(y)*.6,2.15,Math.cos(y)*3.1-Math.sin(y)*.6),o=t.p.clone().add(V3(0,1.5,0)),d=b.clone().sub(V3(0,1.5,0)),l=d.length(),h=ray(o,d.clone().divideScalar(l),l);cam.position.lerp(o.addScaledVector(d,h?Math.max(.15,h.t/l-.08):1),.25);cam.lookAt(t.p.x-Math.sin(y)*4,t.p.y+1.35,t.p.z-Math.cos(y)*4);cam.fov=70;cam.updateProjectionMatrix();rig.visible=false;P.p.copy(t.p)}
