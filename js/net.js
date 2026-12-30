@@ -2,7 +2,20 @@
 const NET={on:false,host:false,id:0,room:'',ws:null,peers:new Map(),cfg:null,play:null,tS:0,tB:0,
 auth(){return !this.on||this.host},list(){return[...this.peers.values()]},
 raw(s){if(this.ws&&this.ws.readyState===1)this.ws.send(s)},url(){try{const q=new URLSearchParams(location.search);if(this.on)q.set('room',this.room);else q.delete('room');WIFI.sync(q,this.on);history.replaceState(null,'',location.pathname+(q.size?'?'+q:''))}catch{}},ctl(o){this.raw('!'+JSON.stringify(o))},all(o){this.raw(JSON.stringify(o))},to(id,o){this.raw('@'+id+'|'+JSON.stringify(o))},
-ev(k,d){if(this.on&&this.live())this.all(['e',k,d])},live(){return G.state==='play'||G.state==='pause'||G.state==='end'&&!G.over},
+ev(k,d){
+ if(!this.on||!this.live())return;
+ // В одиночном зачёте оружие погибшего доступно всем, в том числе ботам.
+ // В команде боец может вернуться с тем же снаряжением.
+ if(k==='pd'&&MD.loot&&!squad()&&!P.car){
+  keepMagazine();
+  const slot=W_.slots[W_.activeSlot];
+  if(slot){
+   d.gun=slot.id;d.n=slot.n;
+   if(this.host)addField(loot('smg',P.p.clone().add(V3(0,1.05,0)),slot.n,null,slot.id))
+  }
+ }
+ this.all(['e',k,d])
+},live(){return G.state==='play'||G.state==='pause'||G.state==='end'&&!G.over},
 open(room,make){room=String(room).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);if(this.ws&&this.ws.readyState<2){this.ws.onclose=null;this.ws.close()}return new Promise((ok,no)=>{const loc=WIFI.local(),w=this.ws=loc?WIFI.channel():make?P2P.host(room,cfgNow()):P2P.guest(room);let key;try{key=sessionStorage.tv_key||(sessionStorage.tv_key=Math.random().toString(36).slice(2))}catch{key=Math.random().toString(36).slice(2)}w.onopen=()=>this.ctl({t:'join',room,make:make?1:0,name:ME(),key,cfg:make?cfgNow():null});const failure='Комната недоступна. Проверь, что вы в одной сети Wi-Fi и хозяин не закрыл игру.';
  const timer=loc?setTimeout(()=>{if(!this.on&&this.ws===w){w.close();no(failure)}},11500):null;
  const resolve=()=>{clearTimeout(timer);ok()},reject=e=>{clearTimeout(timer);no(e)};
@@ -17,26 +30,29 @@ sys(m,ok,no){if(m.t==='no'){no&&no(m.m);P2P.noHost();this.ws.onclose=null;this.w
  if(m.t==='cfg'){this.cfg=m.cfg;if(m.cfg.map!==MAPID)goMap(m.cfg.map,this.room);else lobby()}
  if(m.t==='start')startNet(m.m,0);if(m.t==='lobby')toLobby()},
 add(p){this.peers.set(p.id,{id:p.id,name:p.name,team:0,alive:true,e:null,lvl:20+p.id*7%60})},
-snap(p){return{bn:BOTS.length,team:p.team,time:G.time,sc:SC.slice(1),fl:[1,2].map(t=>[t,FL[t].st,FL[t].by?FL[t].by===P?this.id:FL[t].by.id:null,rv3(FL[t].p)]),dr:DOORS.map((D,i)=>[i,D.tgt,D.broken?1:0]).filter(a=>a[1]||a[2]),gl:GLS.map((c,i)=>c.off?i:-1).filter(i=>i>=0),bx:BOX.map((b,i)=>b.o?i:-1).filter(i=>i>=0),dead:BOTS.filter(b=>!b.alive).map(b=>b.id),ca:CARS.map(carPack)}},
-sync(d){if(d.bn!=null)setBots(d.bn);P.team=d.team;G.time=d.time;SC[1]=d.sc[0];SC[2]=d.sc[1];for(const[i,t,b]of d.dr){const D=DOORS[i];D.tgt=D.ang=t;D.col.off=true;if(b){D.broken=1;D.g.visible=false}}if(d.ca)d.ca.forEach((s,i)=>CARS[i]&&carSet(CARS[i],s));for(const i of d.gl){GLS[i].off=true;GLS[i].glass.visible=false}for(const i of d.bx){const b=BOX[i];if(b){b.o=true;b.t=8;b.pending=null;updateCache(b)}}for(const b of BOTS)if(d.dead.includes(b.id))b.alive=false;for(const[t,s,b,p]of d.fl)setFlag(t,s,actor(b),V3(...p),1);if(MD===MODES.ctf)respawnP()},
+snap(p){return{bn:BOTS.length,team:p.team,time:G.time,sc:SC.slice(1),fl:[1,2].map(t=>[t,FL[t].st,FL[t].by?FL[t].by===P?this.id:FL[t].by.id:null,rv3(FL[t].p)]),dr:DOORS.map((D,i)=>[i,D.tgt,D.broken?1:0]).filter(a=>a[1]||a[2]),gl:GLS.map((c,i)=>c.off?i:-1).filter(i=>i>=0),bx:BOX.map((b,i)=>b.o?i:-1).filter(i=>i>=0),dead:BOTS.filter(b=>!b.alive).map(b=>b.id),guns:fieldSnapshot(),ca:CARS.map(carPack)}},
+sync(d){if(d.bn!=null)setBots(d.bn);if(MD.loot&&d.guns)for(const l of d.guns)receiveField(l);P.team=d.team;G.time=d.time;SC[1]=d.sc[0];SC[2]=d.sc[1];for(const[i,t,b]of d.dr){const D=DOORS[i];D.tgt=D.ang=t;D.col.off=true;if(b){D.broken=1;D.g.visible=false}}if(d.ca)d.ca.forEach((s,i)=>CARS[i]&&carSet(CARS[i],s));for(const i of d.gl){GLS[i].off=true;GLS[i].glass.visible=false}for(const i of d.bx){const b=BOX[i];if(b){b.o=true;b.t=8;b.pending=null;updateCache(b)}}for(const b of BOTS)if(d.dead.includes(b.id))b.alive=false;for(const[t,s,b,p]of d.fl)setFlag(t,s,actor(b),V3(...p),1);if(MD===MODES.ctf)respawnP()},
 /* --- отправка --- */
 // Модель оружия занимает биты 7, 8 и 10. Бит 9 отвечает за положение лёжа. Биты 11–14 задают форму, бойца и маску.
 // Нижние 15 бит сохранены для прежних клиентов, включая флаг подката 16.
 // Нулевой код фазы — старый клиент. Длина пакета и данные машины не меняются.
+// 24 — цвет балаклавы, 25–26 — очки. По умолчанию штатный визор.
 appearance(){
  const phase=P.slide>0?1+Math.round(254*clamp(1-P.slide/(P.slideT||.88),0,1)):0;
- return (SET.helmet===false?32768:0)|(phase<<16)|(SET.mask&&SET.maskColor==='olive'?1<<24:0)
+ const glasses=SET.eyewear==='smoke'?1:SET.eyewear==='none'?2:0;
+ return (SET.helmet===false?32768:0)|(phase<<16)|(SET.mask&&SET.maskColor==='olive'?1<<24:0)|(glasses<<25)
 },
 tick(dt){if(!this.on)return;this.tS-=dt;if(this.tS<=0){this.tS=.05;const gun=Math.max(0,primaryIds.indexOf(GUNS.smg.id)),fl=(P.cr||P.slide>0?1:0)|(P.mode==='chute'?2:0)|(P.mode==='fall'||P.mode==='drop'?4:0)|(!standing(P)?8:0)|(P.slide>0?16:0)|(W_.cur==='pistol'?32:0)|(P.prot>0?64:0)|(P.prone?512:0)|((gun&3)<<7)|((gun&4)<<8)|(SET.kit==='swat'?2048:4096)|(SET.operator==='maxim'?8192:0)|(SET.mask?16384:0)|this.appearance(),sp=Math.hypot(P.v.x,P.v.z);this.all(['s',[+P.p.x.toFixed(2),+P.p.y.toFixed(2),+P.p.z.toFixed(2),+P.yaw.toFixed(3),+P.pitch.toFixed(3),fl,+sp.toFixed(1),sp>.3?+Math.atan2(P.v.x,P.v.z).toFixed(2):0,P.sprint?0:1,...(P.car?[P.car.i,P.seat,...(P.seat?[]:carPack(P.car))]:[])]])}
- if(this.host){this.tB-=dt;if(this.tB<=0){this.tB=.075;const L=[];for(const e of EN)if(e.on&&!e.net&&e.st!=='dead')L.push([e.id,+e.p.x.toFixed(2),+e.p.y.toFixed(2),+e.p.z.toFixed(2),+e.yaw.toFixed(2),e.st==='chute'?2:0,+e.spd.toFixed(1),+e.crouch.toFixed(1),+e.aimK.toFixed(1),+(e.aimP||0).toFixed(2),e.mv?+Math.atan2(e.mv.x,e.mv.z).toFixed(2):0]);this.all(['b',+G.time.toFixed(2),G.left,L])}}},
+ if(this.host){this.tB-=dt;if(this.tB<=0){this.tB=.075;const L=[];for(const e of EN)if(e.on&&!e.net&&e.st!=='dead')L.push([e.id,+e.p.x.toFixed(2),+e.p.y.toFixed(2),+e.p.z.toFixed(2),+e.yaw.toFixed(2),e.st==='chute'?2:0,+e.spd.toFixed(1),+e.crouch.toFixed(1),+e.aimK.toFixed(1),+(e.aimP||0).toFixed(2),e.mv?+Math.atan2(e.mv.x,e.mv.z).toFixed(2):0,primaryIds.indexOf(e.primary)]);this.all(['b',+G.time.toFixed(2),G.left,L])}}},
 /* --- чужие бойцы --- */
 state(q,a){if(!this.live())return;q.s=a;if(a[5]&8){q.alive=MD===MODES.ctf?q.alive:false;return}q.alive=true;if(!q.e||!q.e.on||q.e.st==='dead'){q.net=q.id;const e=body(q);e.net=q.id;e.p.set(a[0],a[1],a[2]);e.gunOn=true;q.e=e}{const e=q.e,c=a.length>9?CARS[a[9]]:null;e.car=c||null;e.seat=a[10]||0;e.gunOn=!c;if(c&&a[10]===0){if(P.car===c&&P.seat===0){if(q.id<this.id)P.seat=1;else return}carRecv(c,a.slice(11))}}const kit=a[5]&2048?'swat':a[5]&4096?'mc':null;
  const op=kit?(a[5]&8192?'maxim':'aslan'):null,mask=!!(a[5]&16384)&&(a[5]&(1<<24)?'olive':true),helmet=!(a[5]&32768);
- if(kit!==q.e.kit||op!==q.e.operator||mask!==q.e.mask||helmet!==q.e.helmet){
-  q.e.kit=kit;q.e.operator=op;q.e.mask=mask;q.e.helmet=helmet;kitTint(q.e)
+ const glasses=(a[5]>>>25)&3,eyewear=glasses===1?'smoke':glasses===2?'none':'mirror';
+ if(kit!==q.e.kit||op!==q.e.operator||mask!==q.e.mask||helmet!==q.e.helmet||eyewear!==q.e.eyewear){
+  q.e.kit=kit;q.e.operator=op;q.e.mask=mask;q.e.helmet=helmet;q.e.eyewear=eyewear;kitTint(q.e)
  }
- setEnemyGun(q.e,primaryIds[((a[5]>>7)&3)|((a[5]>>8)&4)]||'karst');this.push(q.e,{x:a[0],y:a[1],z:a[2],yaw:a[3],pt:a[4],f:a[5],sp:a[6],md:a[7],am:a[8],cr:a[5]&1})},
-bots(m){if(this.host||!this.live())return;if(Math.abs(G.time-m[1])>.4)G.time=m[1];G.leftN=m[2];for(const a of m[3]){const b=BOTS.find(b=>b.id===a[0]);if(!b)continue;if(!b.e||!b.e.on||b.e.st==='dead'){if(b.kt&&G.t-b.kt<.5)continue;const e=body(b);e.p.set(a[1],a[2],a[3]);if(a[5]===2){e.st='chute';play('chute',{v:.8,pos:e.p,max:200,far:1})}}this.push(b.e,{x:a[1],y:a[2],z:a[3],yaw:a[4],f:a[5],sp:a[6],cr:a[7],am:a[8],pt:a[9],md:a[10]})}},
+ setEnemyGun(q.e,a[5]&32?'pistol':primaryIds[((a[5]>>7)&3)|((a[5]>>8)&4)]||'karst');this.push(q.e,{x:a[0],y:a[1],z:a[2],yaw:a[3],pt:a[4],f:a[5],sp:a[6],md:a[7],am:a[8],cr:a[5]&1})},
+bots(m){if(this.host||!this.live())return;if(Math.abs(G.time-m[1])>.4)G.time=m[1];G.leftN=m[2];for(const a of m[3]){const b=BOTS.find(b=>b.id===a[0]);if(!b)continue;if(!b.e||!b.e.on||b.e.st==='dead'){if(b.kt&&G.t-b.kt<.5)continue;const e=body(b);e.p.set(a[1],a[2],a[3]);if(a[5]===2){e.st='chute';play('chute',{v:.8,pos:e.p,max:200,far:1})}}if(a.length>11)setEnemyGun(b.e,a[11]===-1?'pistol':primaryIds[a[11]]);this.push(b.e,{x:a[1],y:a[2],z:a[3],yaw:a[4],f:a[5],sp:a[6],cr:a[7],am:a[8],pt:a[9],md:a[10]})}},
 push(e,s){s.t=performance.now();(e.buf||(e.buf=[])).push(s);if(e.buf.length>24)e.buf.shift()},
 puppet(e,dt){const L=e.buf;if(!L||!L.length)return;if(e.car){const s=L[L.length-1];carSeatP(e.car,e.seat,e.p);e.yaw=s.yaw;e.aimP=s.pt;e.spd=e.crouch=e.aimK=e.proneK=0;e.prone=false;e.slideK=0;e.sliding=false;e.slideStart=null;e.mv=null;e.st='hunt';return}const t=performance.now()-(e.net?120:170);while(L.length>2&&L[1].t<=t)L.shift();const a=L[0],b=L[1]||a,k=b===a?1:clamp((t-a.t)/Math.max(1,b.t-a.t),0,1.25);e.p.set(lerp(a.x,b.x,k),lerp(a.y,b.y,k),lerp(a.z,b.z,k));let dy=b.yaw-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));e.yaw=a.yaw+dy*Math.min(1,k);e.aimP=b.pt;e.spd=damp(e.spd,b.sp,12,dt);e.crouch=damp(e.crouch,b.cr?1:0,10,dt);e.aimK=damp(e.aimK,b.am,9,dt);e.mv=b.sp>.3?V3(Math.sin(b.md),0,Math.cos(b.md)):null;const air=b.f&6;if(air){e.st='chute';e.fall=b.f&4}else if(e.st==='chute'){e.st='hunt';e.land=1;play('land',{v:.7,pos:e.p})}e.prot=b.f&64?.2:0;e.prone=!!(b.f&512)&&!air;
  e.proneK=clamp((e.proneK||0)+(e.prone?dt/.31:-dt/.34),0,1);
@@ -47,17 +63,21 @@ fell(id){const q=this.peers.get(id);if(q&&MD!==MODES.ctf)q.alive=false},
 hit(e,dmg,part,p,d,by){this.to(e.net||this.hostId(),['h',{v:e.id,m:+dmg.toFixed(1),k:part,p:rv3(p),d:rv3(d),b:by===P||!by?this.id:by.id}])},hostId(){return this.hid},
 hitMe(h,from){const by=actor(h.b)||this.peers.get(from)?.e||null;if(h.v===this.id){hurt(h.m,by?by.p:V3(...h.p),by,h.k);return}const e=actor(h.v);if(e&&this.host)damageEnemy(e,h.m,h.k,V3(...h.p),V3(...h.d),by||null)},
 event(q,k,d){if(!this.live())return;const v=a=>V3(...a);
- if(k==='shot'){const e=q.e;if(!e||!e.on)return;e.kick=1;e.ping=1.2;const o=v(d.o),en=v(d.e),dr=en.clone().sub(o).normalize();shotFx(o,dr,en,d.w);if(PRIMARY[d.gun]?.sniper)play('smg_tail',{pos:o,v:.72,r:PRIMARY[d.gun].pitch,rv:.18,far:1,max:175});whiz(o,dr,o.distanceTo(en));if(d.w){const w=ray(o,dr,o.distanceTo(en)+.4);if(w&&!w.c.glass)wallFx(w,dr)}if(this.host)alertAll(o,40,e);return}
- if(k==='bs'){const e=actor(d.i),o=v(d.o),en=v(d.e),dr=en.clone().sub(o).normalize();if(e){e.kick=1;e.ping=1.2}shotFx(o,dr,en);whiz(o,dr,o.distanceTo(en));if(d.w){const w=ray(o,dr,o.distanceTo(en)+.4);if(w&&!w.c.glass)wallFx(w,dr)}return}
+ if(k==='shot'){const e=q.e;if(!e||!e.on)return;e.kick=1;e.ping=1.2;const o=v(d.o),en=v(d.e),dr=en.clone().sub(o).normalize();shotFx(o,dr,en,d.gun);if(PRIMARY[d.gun]?.sniper)play('smg_tail',{pos:o,v:.72,r:PRIMARY[d.gun].pitch,rv:.18,far:1,max:175});whiz(o,dr,o.distanceTo(en));if(d.w){const w=ray(o,dr,o.distanceTo(en)+.4);if(w&&!w.c.glass)wallFx(w,dr)}if(this.host)alertAll(o,40,e);return}
+ if(k==='bs'){const e=actor(d.i),o=v(d.o),en=v(d.e),dr=en.clone().sub(o).normalize();if(e){e.kick=1;e.ping=1.2}shotFx(o,dr,en,d.gun);whiz(o,dr,o.distanceTo(en));if(d.w){const w=ray(o,dr,o.distanceTo(en)+.4);if(w&&!w.c.glass)wallFx(w,dr)}return}
  if(k==='door'){const D=DOORS[d.i];if(!D||D.broken)return;if(d.b){const o=Math.sign(d.t)||1;burst(D,o,clamp(Math.abs(d.v)||22,18,26),q.e||P);if(d.b===1)tearDoor(D,o,V3(0,0,-o*4))}else{D.tgt=d.t;D.soft=1;D.vel=0;D.col.off=Math.abs(d.t)>.1;D.sh=d.t===0;play(D.sh?'doorsq':'door',{v:D.sh?.45:.8,pos:D.c})}return}
  if(k==='glass'){const c=GLS[d.i];if(c&&!c.off){NET.q=1;breakGlass(c,v(d.d),d.a);NET.q=0}return}
  if(k==='car'){const c=CARS[d.i];if(c&&!(P.car===c&&P.seat===0)){if(q.e&&q.e.car===c&&q.e.seat===0)q.e.car=null;carSet(c,d.s)}return}
  if(k==='hook'){hookNet(q,d);return}
- if(k==='box'){const b=BOX[d.i];if(b&&!b.o)openBox(b,1,d.gun);return}
- if(k==='frag'){const m=G3.frag.clone(),p=v(d.p),g=addProp(m,new CANNON.Sphere(.035),p.x,p.y,p.z,.5,{snd:'bounce',gren:9});g.rem=q.id;g.b.velocity.set(...d.v);g.b.linearDamping=.05;return}
+ if(['box','wantBox','wantGun','placed','claimed','exchange'].includes(k)){fieldEvent(q,k,d);return}
+ if(k==='frag'){fragMotion.spawn(v(d.p),v(d.v),q.id);return}
  if(k==='boom'){for(let i=PROPS.length-1;i>=0;i--)if(PROPS[i].gren&&PROPS[i].rem===q.id){scene.remove(PROPS[i].mesh);CW.removeBody(PROPS[i].b);PROPS.splice(i,1);break}boom(v(d.p),q.e||null);return}
  if(k==='kill'){const b=BOTS.find(b=>b.id===d.i),e=b&&b.e;if(b){b.kt=G.t;if(MD!==MODES.ctf)b.alive=false}if(!e||!e.on||e.st==='dead')return;die(e,d.k,v(d.p),v(d.d));onKill(actor(d.by),e,d.k);return}
- if(k==='pd'){const e=q.e;if(!e||!e.on||e.st==='dead')return;q.cp=e;const f=e.flag;MD.drop(e);die(e,d.k,v(d.p),V3(0,0,0));e.flag=f;onKill(actor(d.by),e,d.k);e.flag=0;return}
+ if(k==='pd'){const e=q.e;if(!e||!e.on||e.st==='dead')return;q.cp=e;
+  if(this.host&&MD.loot&&gunIdOk(d.gun)){
+   setEnemyGun(e,d.gun);e.rounds=clamp(d.n|0,0,firearm(d.gun).mag+1)
+  }
+  const f=e.flag;MD.drop(e);die(e,d.k,v(d.p),V3(0,0,0));e.flag=f;onKill(actor(d.by),e,d.k);e.flag=0;return}
  if(k==='flag'){setFlag(d.t,d.s,actor(d.b),v(d.p));return}
  if(k==='score'){SC[1]=d.s[0];SC[2]=d.s[1];const w=d.t===P.team;bigMsg(w?'POINT: '+TN[d.t]:TN[d.t]+' SCORES');play(w?'elim':'down',{v:.8,rv:0});if(d.b===this.id)xp(500,'FLAG CAPTURE');return}
  if(k==='raise'){if(squad()&&P.mode==='dead'&&!G.done&&q.team===P.team){comeBack(P.p.clone(),60,0);toastMsg('REVIVED BY '+q.name)}return}
@@ -67,7 +87,7 @@ event(q,k,d){if(!this.live())return;const v=a=>V3(...a);
 const cfgNow=()=>({mode:SET.mode,map:MAPID,bots:SET.bots,ff:SET.ff?1:0});
 // Браузер может придержать старую страницу в памяти вместе с сокетом: тогда в комнате остаётся «призрак» игрока
 addEventListener('pagehide',()=>{const w=NET.ws;if(w instanceof WebSocket){w.onclose=null;w.close()}});
-function goMap(m,room){SET.map=m;saveSet();const q=new URLSearchParams();q.set('map',m);if(room){q.set('room',room);if(TALK.on)try{sessionStorage.tv_mic='1'}catch{}if(!WIFI.local()){if(!NET.host)P2P.goBack(room);else try{sessionStorage.tv_n=NET.peers.size}catch{}}}WIFI.sync(q,room);location.search='?'+q}
+function goMap(m,room){SET.map=m;saveSet();const q=new URLSearchParams();q.set('map',m);if(room){q.set('room',room);if(TALK.on)try{sessionStorage.tv_mic='1'}catch{}if(!WIFI.local()){if(!NET.host)P2P.goBack(room);else try{sessionStorage.tv_n=NET.peers.size}catch{}}}WIFI.sync(q,room);carryLoadout(m);location.search='?'+q}
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(WIFI.local()?6:5)),v=>'ABCDEFGHJKMNPQRSTUVWXYZ'[v%23]).join('');
 // адрес опубликованной игры: нужен для ссылки, когда игра открыта просто файлом с диска
 const SITE='https://lmpressme.github.io/tochka-vysadki/';

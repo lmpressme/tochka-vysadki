@@ -206,24 +206,38 @@ function buildPrimaryModels(){
   for(let i=0;i<a.count;i++)if(a.getX(i)<-.019&&a.getZ(i)<-.086&&a.getZ(i)>-.112&&a.getY(i)>.022)a.setX(i,-.017)
  }
  // Криволинейный магазин с рёбрами жёсткости и крышкой.
- function magazine(carrier,rifle){
-  const w=rifle?25:20, d=rifle?29:18;
-  const center=t=>[46+(rifle?29:54)*t*t, -67-(rifle?154:169)*t];
+ function magazine(carrier,rifle,low=false){
+  const w=rifle?25:20,d=rifle?29:18,height=rifle?149:163,bend=rifle?26:42;
+  // Профиль начинается вертикально у шахты. Поперечные рёбра плавно
+  // поворачиваются вместе с корпусом, не вытягивая его передний угол.
+  const angle=rifle?.15:.19;
+  const center=t=>[46+bend*t*t*(1.36-.36*t),-67-height*t];
   const path=(l,r,A=0,B=1)=>{
-   const p=[];
-   for(let i=0;i<=12;i++){
-    const t=A+(B-A)*i/12,[z,y]=center(t);
-    p.push([z+l,y-l*t*.35])
-   }
-   for(let i=12;i>=0;i--){
-    const t=A+(B-A)*i/12,[z,y]=center(t);
-    p.push([z+r,y-r*t*.35])
+   const p=[],n=low?5:Math.ceil((B-A)*12);
+   for(const edge of [l,r])for(let i=0;i<=n;i++){
+    const t=A+(B-A)*(edge===l?i:n-i)/n,[z,y]=center(t),a=t*angle;
+    p.push([z+edge*Math.cos(a),y+edge*Math.sin(a)])
    }
    return p
   };
   const c=rifle?0x675b49:0x34363a;
-  side(path(-d,d),w,c,0,1.45,grip);
-  side(path(-d-1,d+1,.97,1.015),w+3,black,0,1.2,grip);
+  side(path(-d,d),low?w+1:w,c,0,low?0:1.45,low?steel:grip);
+  // У пятки собственный прямой срез с радиусом на всех четырёх углах.
+  // Крышка и ободок остаются в группе, которую снимает рука при перезарядке.
+  const [z0,y0]=center(1),cos=Math.cos(angle),sin=Math.sin(angle);
+  function plate(a,b,r,y,width,col,bevel){
+   const p=[],steps=low?1:4;
+   for(let j=0;j<4;j++)for(let k=0;k<=steps;k++){
+    const phi=(j+k/steps)*Math.PI/2;
+    const u=(j===0||j===3?1:-1)*(a-r)+r*Math.cos(phi);
+    const v=y+(j<2?1:-1)*(b-r)+r*Math.sin(phi);
+    p.push([z0+u*cos-v*sin,y0+u*sin+v*cos])
+   }
+   side(p,width,col,0,bevel,low?steel:grip)
+  }
+  plate(d+3.4,3.75,2.2,-1.15,w+6.8,rifle?0x242421:dark,low?0:1.05);
+  if(low)return;
+  plate(d+2.75,.95,.7,3.75,w+5.4,black,.45);
   for(const s of [-1,1]){
    for(const i of (rifle?[-20,-9,2,13,23]:[-10,4,12]))
     side(path(i-1,i+1,.15,.94),1.7,rifle?earth:alloy,s*(w/2+1.75),.5,grip);
@@ -359,12 +373,7 @@ function buildPrimaryModels(){
   }else{
    g.add(base(G3.smg_lo,rifle?fde:olive,rifle?keepM4:keepMP5));
    const h=rifle?88:76,z=rifle?-357:-276;
-   const path=[];
-   for(const s of [-1,1])for(let j=0;j<=5;j++){
-    const t=s===1?j/5:1-j/5,d=s*(rifle?29:18);
-    path.push([46+(rifle?29:54)*t*t+d,-67-(rifle?154:169)*t-d*t*.35])
-   }
-   side(path,rifle?26:21,rifle?0x675b49:matte,0,0);
+   magazine(g,rifle,true);
    if(rifle){
     rod('z',0,9,-412,11,200,matte,steel,8);
     rod('z',0,9,-501,14,44,dark,steel,8);

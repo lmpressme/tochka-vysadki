@@ -7,7 +7,7 @@ function makeDeckStage(){
  s.mesh.userData.stage=true;actor.add(s.mesh,e.gun);stage.add(actor);
  const hands=lobbyHands(s);
  const cache={},v2=new T.Vector2();
- let fitNeeded=true,kit,id,person,masked,helmet,close=0,longPose=0,t=0,tilt=0,rot=0,desiredRot=0,px=0,py=0,drag=0,prevX=0;
+ let fitNeeded=true,kit,id,person,masked,helmet,eyewear,close=0,longPose=0,t=0,tilt=0,rot=0,desiredRot=0,px=0,py=0,drag=0,prevX=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function lamp(col,strength,x,y,z){
   const l=new T.DirectionalLight(col,strength);l.position.set(x,y+1.35,z);
@@ -80,13 +80,13 @@ function makeDeckStage(){
  }
  function sync(){
   const mask=SET.mask&&(SET.maskColor==='olive'?'olive':true);
-  if(kit!==SET.kit||person!==SET.operator||masked!==mask||helmet!==SET.helmet){
-   masked=mask;helmet=SET.helmet;
+  if(kit!==SET.kit||person!==SET.operator||masked!==mask||helmet!==SET.helmet||eyewear!==SET.eyewear){
+   masked=mask;helmet=SET.helmet;eyewear=SET.eyewear;
    kit=SET.kit;person=SET.operator;
-   kitOn(s.mesh,kit);setOperatorLens(s.mesh,person==='aslan'?'ice':'amber',sky);s.mat.envMapIntensity=.45;
+   kitOn(s.mesh,kit,0,eyewear);setOperatorLens(s.mesh,eyewear==='smoke'?'smoke':person==='aslan'?'ice':'amber',sky);s.mat.envMapIntensity=.45;
    s.mat.color.setRGB(...(kit==='swat'?[1.58,1.63,1.55]:[.69,.68,.57]));
    s.mat.normalScale.set(.89,.89);
-   if(typeof dressFace==='function')dressFace(s,person,masked);
+   if(typeof dressFace==='function')dressFace(s,person,masked,eyewear);
    if(typeof fitCover==='function')fitCover(s,kit,helmet!==false);
    if(typeof fitHair==='function')fitHair(s,person,helmet!==false,masked);
    hands.dress(kit);fitNeeded=true;

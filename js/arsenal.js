@@ -91,9 +91,13 @@ function swapIndex(){
  if(!w.slots[0])return 0;
  return w.activeSlot
 }
-function takePrimary(l){
+function takePrimary(l,awarded=false){
  const w=W_,i=LOOT.indexOf(l),g=firearm(l.id);
  if(i<0||!g||w.gren>0||w.knife>0||w.next)return;
+ if(NET.on&&l.uid&&!awarded){
+  if(!NET.host){NET.to(NET.hid,['e','wantGun',{uid:l.uid}]);return}
+  netEv('claimed',{uid:l.uid,owner:NET.id})
+ }
  const index=swapIndex(),prev=w.slots[index];
  keepMagazine();
  const preferred=l.opt||(!g.sniper&&P.optNext)||(g.sniper?'long':'iron');
@@ -101,11 +105,7 @@ function takePrimary(l){
  if(l.id!=='pistol'&&!g.sniper)P.optNext=null;
  activateSlot(index);setWeapon(w.cur,true);
  take(l,i,g.n);
- if(prev){
-  const item=loot('smg',l.p.clone().add(V3(0,.11,0)),prev.n,null,prev.id);
-  item.opt=prev.opt;item.ready=prev.ready;
-  item.v.set(0,.66,0);item.r=l.r+.13
- }
+ if(prev)returnSlot(prev,l);
  play('boltgo',{v:.55,r:g.pitch||1,d:.19});say('loot',2,.8,.3);hudGun()
 }
 function groundPistol(){

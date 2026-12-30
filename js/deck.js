@@ -6,9 +6,9 @@ const DECK=(()=>{
   maxim:{name:'Максим',voice:'ru',kit:'mc',origin:'Россия'}
  };
  const masks={none:'Без маски',black:'Чёрная',olive:'Олива'};
+ const eyewear={none:'Без очков',mirror:'Зеркальные',smoke:'Дымчатые'};
  const faceOption=()=>SET.mask?SET.maskColor:'none';
  const lang=k=>k==='ru'?'Русский':'Чеченский';
- const outfit=k=>k==='swat'?'SWAT':'Мультикам';
  const guns={
   karst:['KARST Nightfall','Пистолет-пулемёт'],mp5:['MP5','Пистолет-пулемёт'],
   m4:['M4A1','Штурмовая винтовка'],awp:['AWP','Снайперская винтовка'],kar98:['Kar98k','Снайперская винтовка']
@@ -17,7 +17,6 @@ const DECK=(()=>{
  let stage=null,preview=null,previewId=0,screen='play',current='';
  const thumbs={};
  const icons={
-  fabric:'<path d="m3 5 6-2 3 3 3-3 6 2 2 7-5 2-1-3v10H7V11l-1 3-5-2zM8 15h8M9 10h6"/>',
   mag:'<path d="M3 19V9l2-5 2 5v10zm7 0V9l2-5 2 5v10zm7 0V9l2-5 2 5v10zM3 16h4m3 0h4m3 0h4"/>',
   crest:'<path d="m12 1 9 4v8l-2 4-7 5-7-5-2-4V5zM6 8l6 4 6-4M6 12l6 4 6-4"/>',
   keys:'<rect x="1" y="5" width="22" height="14" rx="1"/><path d="M4 9h1m3 0h1m3 0h1m3 0h1m2 0h1M4 12h1m3 0h1m3 0h1m3 0h1m2 0h1M7 15h10"/>',
@@ -32,7 +31,6 @@ const DECK=(()=>{
   shuffle:'<path d="M2 6h3c6 0 7 12 13 12h4M2 18h3q2 0 4-3M15 9q1-3 4-3h3m-4-4 4 4-4 4m0 4 4 4-4 4"/>',
   run:'<path d="m4 6 5 6-5 6m7-12 5 6-5 6m6-12 5 6-5 6"/>',
   drag:'<path d="M9 14c-3-.3-6-1-6-3 0-4 18-4 18 0 0 2.5-4 3-7 3m2-3-3 3 3 3M12 4v14" />',
-  voice:'<path d="M2 11v2m4-6v10m4-14v18m4-13v8m4-11v14m4-9v4"/>',
   user:'<path d="M4 21a8 7 0 0 1 16 0M7 8a5 5 0 1 0 10 0A5 5 0 1 0 7 8"/>'
  };
  const icon=(n)=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round">'+icons[n]+'</svg>';
@@ -44,7 +42,7 @@ const DECK=(()=>{
     <div class="dBrand"><strong>ТОЧКА ВЫСАДКИ</strong></div>
     <nav aria-label="Главное меню"><button id="dResume" type="button">Назад</button><kbd>Q</kbd>${b('screen','play','Играть')}${b('screen','gun','Оружие')}${b('screen','actor','Бойцы')}${b('to','net','По сети<span class="dLan">Wi-Fi</span>')}<button type="button" id="dSettings">Профиль</button>${b('to','set','Настройки')}<kbd>E</kbd></nav>
     <button class="dName" type="button" id="editCall" title="Изменить позывной">${icon('crest')}<b id="callText"></b></button>
-    <div class="dStatus"><button data-to="net">${icon('squad')}<span id="dTeam"></span></button><button data-to="actor">${icon('voice')}<span id="dBank"></span></button><button data-to="set">${icon('config')}Настройки</button></div>
+    <div class="dStatus"><button data-to="net">${icon('squad')}<span id="dTeam"></span></button><button data-to="set">${icon('config')}Настройки</button></div>
   </header>
   <div id="turnOperator" tabindex="0" role="group" aria-label="Повернуть бойца мышью или стрелками. Двойной щелчок возвращает исходный ракурс"></div>
   <div class="dLeft">
@@ -68,8 +66,13 @@ const DECK=(()=>{
     <label class="autoMix hatRow"><input type="checkbox" id="dHelmet">Каска</label>
     ${section('03','Балаклава')}
     <div class="maskChoices" id="dMask" role="group" aria-label="Балаклава">${Object.entries(masks).map(([k,label])=>b('face',k,'<i></i>'+label)).join('')}</div>
-    ${section('04','Озвучка')}
-    <div class="split">${b('voice','ce','Чеченская')}${b('voice','ru','Русская')}</div>
+    ${section('04','Очки')}
+    <div class="eyeChoices" role="group" aria-label="Очки">${Object.entries(eyewear).map(([k,label])=>b('eyewear',k,label)).join('')}</div>
+    ${section('05','Озвучка')}
+    <div class="split voiceChoices">
+     ${b('voice','ce','Чеченская')}${b('voice','ru','Русская')}
+     <button type="button" id="hearMe" title="Прослушать реплику" aria-label="Прослушать реплику" aria-pressed="false">${icon('sound')}</button>
+    </div>
     <button id="mixNow">${icon('shuffle')}Случайный образ</button>
     <label class="autoMix"><input type="checkbox" id="dRandom">Случайный боец каждый матч</label>
    </section>
@@ -80,15 +83,6 @@ const DECK=(()=>{
     <span class="weaponArt"><canvas id="dThumb" width="640" height="190"></canvas><span class="dAmmo">${icon('mag')}<small id="dMag"></small></span></span>
    </button>
    <div class="plate" id="stats"></div>
-   <div class="plate dFighter">
-    <button class="dIdentity" data-to="actor">
-      <span class="plateHead"><span>Боец <b id="dPerson"></b></span>${arrow}</span>
-      <span class="plateLabel"><span>Экипировка <b id="dUniform"></b></span>${icon('fabric')}</span>
-    </button>
-    <button type="button" class="plateLabel gearCycle" id="nextMask" title="Сменить балаклаву"><span>Балаклава <b id="maskValue"></b></span>${arrow}</button>
-    <button type="button" class="plateLabel gearCycle" id="nextHelmet" title="Снять или надеть каску"><span>Каска <b id="helmetValue"></b></span>${arrow}</button>
-    <button class="testVoice" id="hearMe" title="Прослушать реплику"><span>Озвучка <b id="dLanguage"></b></span>${icon('sound')}</button>
-   </div>
   </aside>
   <button id="deckBack" data-to="play">Вернуться в лобби ${arrow}</button>
   <footer class="dFoot">
@@ -101,6 +95,7 @@ const DECK=(()=>{
  for(let j=1;j<=2;j++)menu.style.setProperty('--world'+j,'url("'+PANORAMA['aerial'+j]+'")');
  menu.style.setProperty('--view','url("'+PANORAMA['base'+MAPID]+'")');
  const show=(name)=>{
+  if(screen==='actor'&&name!=='actor')stopVoice();
   screen=name;main.dataset.screen=screen;
   markTab();
   byClass('[data-panel]').forEach(x=>x.hidden=x.dataset.panel!==name);
@@ -115,10 +110,10 @@ const DECK=(()=>{
  if(!SET.profiles||typeof SET.profiles!=='object'||Array.isArray(SET.profiles))SET.profiles={};
  for(const [k,p] of Object.entries(profiles)){
   const old=SET.profiles[k]||{};
-  SET.profiles[k]={kit:['mc','swat'].includes(old.kit)?old.kit:p.kit,voice:['ce','ru'].includes(old.voice)?old.voice:p.voice,mask:old.mask===true,maskColor:old.maskColor==='olive'?'olive':'black',helmet:old.helmet!==false}
+  SET.profiles[k]={kit:['mc','swat'].includes(old.kit)?old.kit:p.kit,voice:['ce','ru'].includes(old.voice)?old.voice:p.voice,mask:old.mask===true,maskColor:old.maskColor==='olive'?'olive':'black',helmet:old.helmet!==false,eyewear:Object.hasOwn(eyewear,old.eyewear)?old.eyewear:'mirror'}
  }
  function loadPerson(){
-  const p=SET.profiles[SET.operator];SET.kit=p.kit;SET.language=p.voice;SET.mask=!!p.mask;SET.maskColor=p.maskColor;SET.helmet=p.helmet;
+  const p=SET.profiles[SET.operator];SET.kit=p.kit;SET.language=p.voice;SET.mask=!!p.mask;SET.maskColor=p.maskColor;SET.helmet=p.helmet;SET.eyewear=p.eyewear;
   useVoice(p.voice);
   if(stage)setKit()
  }
@@ -142,7 +137,7 @@ const DECK=(()=>{
  function stopVoice(){
   LobbyMusic.preview(false);
   if(preview){preview.onended=null;preview.stop();preview.disconnect();preview=null}
-  $('hearMe').classList.remove('playing');$('listenVoice').classList.remove('playing')
+  pressed($('hearMe'),false)
  }
  const samples=['spot','reload','kill','land','jump','win'];
  function listen(){
@@ -150,21 +145,19 @@ const DECK=(()=>{
   audioInit();useVoice(SET.language);
   const src=preview=AC.createBufferSource();
   src.buffer=pickN(VO[samples[previewId++%samples.length]]);src.connect(master);
-  $('hearMe').classList.add('playing');$('listenVoice').classList.add('playing');
+  pressed($('hearMe'),true);
   src.onended=()=>{if(preview===src)stopVoice()};LobbyMusic.preview(true);src.start()
  }
  function refresh(){
   const mode=NET.on&&!NET.host&&NET.cfg?NET.cfg.mode:SET.mode;
   const bots=NET.on&&!NET.host&&NET.cfg?NET.cfg.bots:SET.bots;
-  const values={mode,map:MAPID,gun:SET.primary,operator:SET.operator,kit:SET.kit,voice:SET.language,face:faceOption()};
+  const values={mode,map:MAPID,gun:SET.primary,operator:SET.operator,kit:SET.kit,voice:SET.language,face:faceOption(),eyewear:SET.eyewear};
   for(const [key,v] of Object.entries(values)){
    for(const x of main.querySelectorAll('button[data-'+key+']')){
     pressed(x,String(v)===x.dataset[key]);
     if(key==='mode'||key==='map')x.disabled=NET.on&&!NET.host
    }
   }
-  for(const x of byClass('[name=kit]'))x.checked=x.value===SET.kit;
-  for(const x of byClass('[name=language]'))x.checked=x.value===SET.language;
   $('callText').textContent=SET.name||profiles[SET.operator].name;$('dPlace').textContent=MAPID===1?'Горный двор':'Порт';
   $('flagKit').hidden=mode!=='ctf';
   $('dGunTitle').textContent=mode==='ctf'?'На старте':'Оружие';
@@ -176,12 +169,6 @@ const DECK=(()=>{
   $('dAction').textContent=screen==='play'?(NET.on?'Комната':'Начать матч'):'Назад';
   if(G.state==='menu')$('go').textContent=NET.on?'В комнату':'Играть';
   $('dTeam').textContent=NET.on?'В комнате · '+(NET.list().length+1):'Комната';
-  $('dBank').textContent=lang(SET.language);
-  $('maskValue').textContent=masks[faceOption()];
-  $('helmetValue').textContent=SET.helmet?'Надета':'Снята';
-  $('dPerson').textContent=profiles[SET.operator].name;
-  $('dUniform').textContent=outfit(SET.kit);
-  $('dLanguage').textContent=(SET.language==='ce'?'Чеченская':'Русская')+(SET.voice?'':' · выкл.');
   $('dRandom').checked=!!SET.shuffle;$('dHelmet').checked=SET.helmet!==false;
   for(const k of Object.keys(profiles))$('label'+k).textContent=lang(SET.profiles[k].voice);
   $('dModel').textContent=guns[SET.primary][0];$('dMag').textContent=PRIMARY[SET.primary].mag+' патр.';
@@ -255,21 +242,16 @@ const DECK=(()=>{
    if(!r.checked&&!r.disabled){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}
    refresh();return
   }
-  for(const k of ['operator','kit','voice','face'])if(a[k])select(k,a[k])
+  for(const k of ['operator','kit','voice','face','eyewear'])if(a[k])select(k,a[k])
  });
  $('dHelmet').onchange=()=>select('helmet',$('dHelmet').checked);
- $('nextMask').onclick=()=>{
-  const ids=Object.keys(masks);select('face',ids[(ids.indexOf(faceOption())+1)%ids.length])
- };
- $('nextHelmet').onclick=()=>select('helmet',!SET.helmet);
  $('dRandom').onchange=()=>{SET.shuffle=$('dRandom').checked;saveSet()};
  $('mixNow').onclick=shuffle;
- $('hearMe').onclick=$('listenVoice').onclick=listen;
+ $('hearMe').onclick=listen;
  $('dSettings').onclick=()=>$('editCall').click();
  $('editCall').onclick=()=>{navigate('set');SETTINGS.show('game');$('sName').focus()};
  $('dCount').oninput=()=>{const b=$('sBots');b.value=$('dCount').value;b.dispatchEvent(new Event('input'));refresh()};
  $('dCount').onchange=()=>$('sBots').dispatchEvent(new Event('change'));
- for(const x of byClass('[name=language]'))x.onchange=()=>select('voice',x.value);
  addEventListener('keydown',ev=>{
   if(G.state!=='menu'||menu.dataset.p||ev.repeat||ev.ctrlKey||ev.metaKey||ev.altKey)return;
   if(['KeyQ','KeyE'].includes(ev.code)&&!ev.target.matches('input[type="text"],textarea')){

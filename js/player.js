@@ -1,6 +1,27 @@
 /* ===== ИГРА: звук, игрок, оружие, враги, интерфейс ===== */
 const NAMES=['vortex','n1ghtowl','Kairo','ZeroTwo','maxwave','Driftin','Solace','Rook_7','lunarfox','Echo9','Blitz','NovaK','jaxon','Raze','K1TSU','Ghostline','AxelR','Onyx','sk8erboi','Tempest','MIKO','Vandal','hexa','Dune','Pulse','Nyx','ace_high','Koda','Frost','ViperX','Toxin','slate'];
-const SET=(()=>{const d={sens:1,fov:105,shift:'toggle',vol:1,blur:1,voice:1,auto:1,mode:'br',bots:16,ff:0,map:1,kit:'swat',language:'ce',talk:1};try{Object.assign(d,JSON.parse(localStorage.getItem('tv_set')||'{}'))}catch{}return d})(),saveSet=()=>{try{localStorage.setItem('tv_set',JSON.stringify(SET))}catch{}};
+// Смена карты и выход из одиночного матча перезагружают документ.
+// Передаём комплект только следующей странице этой вкладки.
+function carryLoadout(map){
+ const {operator,primary,shuffle,profiles}=SET;
+ try{sessionStorage.setItem('tv_nextLoadout',JSON.stringify({map,operator,primary,shuffle,profiles}))}catch{}
+}
+const SET=(()=>{
+ const d={sens:1,fov:105,shift:'toggle',vol:1,blur:1,voice:1,auto:1,mode:'br',bots:16,ff:0,map:1,kit:'swat',language:'ce',talk:1};
+ try{Object.assign(d,JSON.parse(localStorage.getItem('tv_set')||'{}'))}catch{}
+ try{
+  const raw=sessionStorage.getItem('tv_nextLoadout');
+  if(raw){
+   sessionStorage.removeItem('tv_nextLoadout');
+   const {map,operator,primary,shuffle,profiles}=JSON.parse(raw);
+   if(map===MAPID)return Object.assign(d,{operator,primary,shuffle,profiles})
+  }
+ }catch{}
+ // При новом запуске показываем Аслана. Сохраняем голос и настройки второго бойца.
+ const look={kit:'swat',helmet:true,mask:false,eyewear:'mirror'};
+ d.profiles={...d.profiles,aslan:{...d.profiles?.aslan,...look}};
+ return Object.assign(d,look,{operator:'aslan',primary:'karst',shuffle:false})
+})(),saveSet=()=>{try{localStorage.setItem('tv_set',JSON.stringify(SET))}catch{}};
 const G={tot:17,deaths:0,state:'load',t:0,time:0,ts:1,kills:0,downs:0,left:0,cash:0,xp:0,free:false,shots:0,hits:0,heads:0,spawnT:4,spawned:0,multi:0,multiT:0};
 /* --- ЗВУК --- */
 let AC,master,rvIn,rvOut,rvInG,rvOutG,windN;const BUF={};let SYN=null;
@@ -197,7 +218,7 @@ function bashDoor(D){
 function autoDoor(dt){const p=P.p,v=P.v,g=P.dg;if(g){g.t-=dt;const d=g.x-p.x;if(Math.abs(d)>.12&&Math.abs(p.z-g.z)<.8)moveAx('x',clamp(d,-1,1)*Math.min(1,7*dt),false);if(g.t<=0)P.dg=null}
  if(!(P.sprint||P.runOn&&P.run>.4||P.slide>0||Math.hypot(v.x,v.z)>5.2)||Math.abs(v.z)<2)return;const f=fwd();
  for(const D of DOORS){if(D.broken||D.col.off)continue;const dz=D.c.z-p.z,t=(Math.abs(dz)-PR_-.05)/Math.abs(v.z);if(dz*v.z<=0||t>.10||Math.abs(p.y+.9-D.c.y)>1.3)continue;if(Math.abs(p.x+v.x*Math.max(0,t)-D.c.x)>.78||f.z*Math.sign(v.z)<-.2)continue;P.dg={x:D.c.x,z:D.c.z,t:.3};bashDoor(D);return}}
-function kickDoor(D){const out=(P.p.z-D.h.z)>0?1:-1;W_.mhit=1;G.hs=.06;G.rb=.6;P.trauma=Math.min(1,P.trauma+.45);jolt([0,.5,-2.6],[1.2,0,.8]);D.kicks=(D.kicks||0)+1;burst(D,out,26);if(D.kicks>1)tearDoor(D,out,fwd().multiplyScalar(5));netEv('door',{i:DOORS.indexOf(D),t:D.tgt,v:D.vel,b:D.broken?1:2})}
+function kickDoor(D){const out=(P.p.z-D.h.z)>0?1:-1;W_.mhit=1;G.hs=.06;G.rb=.6;P.trauma=Math.min(1,P.trauma+.45);if(W_.cur==='knife')jolt([0,.5,-2.6],[1.2,0,.8]);else jolt([0,.15,-.87],[.32,-.19,.08]);D.kicks=(D.kicks||0)+1;burst(D,out,26);if(D.kicks>1)tearDoor(D,out,fwd().multiplyScalar(5));netEv('door',{i:DOORS.indexOf(D),t:D.tgt,v:D.vel,b:D.broken?1:2})}
 function tryMantle(){
  const windowPlan=windowVaultPlan();
  if(windowPlan){beginWindowVault(windowPlan);return true}
@@ -296,7 +317,8 @@ function updPlayer(dt){const p=P.p,v=P.v;const zoom=lerp(1,W_.cur==='smg'?(P.opt
 const GUNS={smg:{n:'KARST NIGHTFALL',mag:40,rpm:925,auto:1,dmg:27,sight:.082,hip:[.074,-.112,-.235,.015,.055,-.035],ads:[0,-.082,-.205],adsT:.20,rec:[.0062,.0030],kick:.017,rel:2.05,relE:2.65,mode:'AUTO',spread:.030},
  pistol:{n:'VANTA 9MM',mag:13,rpm:360,auto:0,dmg:38,sight:.0262,hip:[.078,-.088,-.285,.02,.06,-.05],ads:[0,-.0262,-.594],adsT:.155,rec:[.019,.0038],kick:.012,rel:1.48,relE:1.94,mode:'SEMI',spread:.021},
  knife:{n:'COMBAT KNIFE',hip:[.10,-.13,-.27,.5,.35,-.3]}};
-const MEL=.60,W_={cur:'pistol',next:null,ammo:{smg:40,pistol:13},res:78,cd:0,bolt:0,cycleWait:0,rel:0,relT:0,empty:false,relDone:false,sw:1,fireT:9,rn:0,fl:0,knife:0,insp:0,slide:0,gren:0};
+const START_RESERVE=78;
+const MEL=.60,W_={cur:'pistol',next:null,ammo:{smg:40,pistol:GUNS.pistol.mag},res:START_RESERVE,cd:0,bolt:0,cycleWait:0,rel:0,relT:0,empty:false,relDone:false,sw:1,fireT:9,rn:0,fl:0,knife:0,insp:0,slide:0,gren:0};
 const busyFire=()=>W_.fireT<.14||W_.cd>.04&&W_.fireT<.2;
 function setWeapon(n,now,slot=null){if(!now&&(W_.next||W_.cur===n&&(slot==null||slot===W_.activeSlot)))return;
  if(!now&&W_.slots)keepMagazine();
@@ -373,7 +395,7 @@ function shoot(g){const w=W_;w.pulse=0;w.ammo[w.cur]--;w.cd=g.sniper?60/g.rpm:Ma
  const n=w.rn++,ad=P.ads,m=lerp(1.25,1,ad)*(P.cr?.82:1);const up=g.rec[0]*m*(n<3?.75:n<12?1.12:.72),si=(Math.sin(n*.52+.6)*.75+rand(-.5,.5))*g.rec[1]*m;P.pitch=Math.min(1.5,P.pitch+up);P.yaw-=si;P.pr+=up;P.yr-=si;camRv.x+=.32;camRv.z+=rand(-.7,.7);P.trauma=Math.min(.35,P.trauma+.045);
  const a=lerp(1,isOpt()?.34:.5,ad);spr.pv.z+=g.kick*62*a;spr.pv.y+=g.kick*rand(6,16)*a;spr.pv.x+=g.kick*rand(-9,9)*a;spr.rv.x+=rand(1.0,1.7)*a*(g.auto?1:2);spr.rv.y+=rand(-.8,.8)*a;spr.rv.z+=rand(-1.7,1.7)*a;
  const sp=(ad>.85?(g.adsSpread||.0009):g.spread*(P.cr?.6:1)*(1+Math.hypot(P.v.x,P.v.z)*.09)*(1-ad*.8)*(1+Math.min(n,8)*.06))*Math.sqrt(Math.random()),th=rand(6.28);const d=V3(Math.cos(th)*sp,Math.sin(th)*sp,-1).normalize().applyQuaternion(cam.quaternion),o=cam.position.clone();
- const muz=muzzleWorld();flash.position.copy(muz).addScaledVector(d,.25);flash.intensity=lerp(3.2,6.5,P.amb||0)*rand(.6,1.15);{const q=fireBullet(o,d,g.dmg,null,muz);alertAll(P.p,40);netEv('shot',{gun:g.sniper?g.id:undefined,o:rv3(muz),e:rv3(q||o.clone().addScaledVector(d,120)),w:q?1:0})}
+ const muz=muzzleWorld();flash.position.copy(muz).addScaledVector(d,.25);flash.intensity=lerp(3.2,6.5,P.amb||0)*rand(.6,1.15);{const q=fireBullet(o,d,g.dmg,null,muz);alertAll(P.p,40);netEv('shot',{gun:w.cur==='pistol'?'pistol':g.id,o:rv3(muz),e:rv3(q||o.clone().addScaledVector(d,120)),w:q?1:0})}
  if(!w.bolt)ejectCasing(o,ad)
 }
 function ejectCasing(o,ad){
@@ -567,10 +589,10 @@ function dropMag(){
 function throwFrag(){
  if(P.mode==='dead')return;
  const d=V3(0,.16,-1).normalize().applyQuaternion(cam.quaternion),p=fragMotion.release(d);
- const q=addProp(G3.frag.clone(),new CANNON.Sphere(fragMotion.radius),p.x,p.y,p.z,.5,{snd:'bounce',gren:2.6});
- q.b.velocity.set(d.x*17+P.v.x*.6,d.y*17+1.2,d.z*17+P.v.z*.6);
- q.b.angularVelocity.set(9,3,5);q.b.linearDamping=.05;q.own=1;
- netEv('frag',{p:rv3(p),v:rv3(q.b.velocity)});play('knife',{v:.7,r:.8})
+ const v=d.clone().multiplyScalar(14.45).add(V3(P.v.x*.48,.98,P.v.z*.48));
+ // Передаём те же исходные координаты, что использует локальная физика.
+ fragMotion.spawn(p,v);
+ netEv('frag',{p:p.toArray(),v:v.toArray()});play('knife',{v:.7,r:.8})
 }
 function boom(p,by=P){if(by===P)netEv('boom',{p:rv3(p)});play('boom',{v:1.7,pos:p,max:200,rv:.35,far:1});const e=p.distanceTo(cam.position);P.trauma=Math.min(1,P.trauma+clamp(1.5-e/16,0,1));flash.position.copy(p).y+=.4;flash.intensity=260;G.flashHold=.09;blast(p);carBlast(p);G.white=Math.max(G.white||0,clamp(.5-e/22,0,.5));
  DEC.dirt.add(V3(p.x,floorY(p.x,p.z,p.y)+.004,p.z),flat0(p.x,p.z)?V3(0,1,0):gN(p.x,p.z),2.4);const src=p.clone();src.y+=.35;
@@ -580,9 +602,9 @@ function boom(p,by=P){if(by===P)netEv('boom',{p:rv3(p)});play('boom',{v:1.7,pos:
  const l=eyeP().distanceTo(p);if(l<7&&(by===P||!by||foe(by,P))&&los(src,eyeP()))hurt((1-l/7)*130,p,by,'boom')}
 /* удар прикладом, рукоятью или ножом: рывок к цели, стоп-кадр при попадании, отдача в руки и камеру */
 function meleeTgt(r){const f=V3(0,0,-1).applyQuaternion(cam.quaternion),o=eyeP();let b=null,bk=.72;for(const e of EN){if(!e.on||e.st==='dead'||!foe(P,e))continue;const c=e.st==='down'?e.j.pelvis:e.j.chest,d=V3().subVectors(c,o),l=d.length();if(l>r)continue;const k=d.divideScalar(l).dot(f)+(l<1.2?.2:0);if(k>bk&&los(o,c)){bk=k;b={e,c,d,l}}}return b}
-function strike(){const w=W_;w.knife=MEL;w.mh=0;w.mhit=0;w.rel=0;P.ads=0;const t=meleeTgt(3.6);play('swing',{v:.75,rv:.05});play('knife',{v:.55,r:.86});jolt([.10,.05,-.9],[.12,-.85,.55]);if(t&&!P.prone){P.lunge={e:t.e,t:.19};P.runOn=P.runOn&&t.l>2}}
-function melee(){const w=W_,f=V3(0,0,-1).applyQuaternion(cam.quaternion),t=meleeTgt(2.55),kn=w.cur==='knife';P.lunge=null;jolt([-.25,-.25,3.4],[-.55,1.9,-1.5]);
- if(t){const e=t.e,back=V3(-Math.sin(e.yaw),0,-Math.cos(e.yaw)).dot(V3(t.d.x,0,t.d.z).normalize())>.35;w.mhit=1;const p=t.c.clone().addScaledVector(t.d,-.12);p.y+=.12;G.hs=.095;G.rb=1;P.trauma=Math.min(1,P.trauma+.62);play('thud',{v:1.25,rv:.05});play('flesh',{v:.9,r:.8});play(kn?'knife':'crack',{v:.85,r:.9});jolt([rand(-.4,.4),.7,-2.6],[1.1,-2.0,1.7]);gunJolt([.5,.35,2.4],[2.2,-2.4,-2.8]);
+function strike(){const w=W_;w.knife=MEL;w.mh=0;w.mhit=0;w.rel=0;P.ads=0;const t=meleeTgt(3.6);play('swing',{v:.75,rv:.05});play('knife',{v:.55,r:.86});if(w.cur==='knife')jolt([.10,.05,-.9],[.12,-.85,.55]);else jolt([-.04,.025,-.32],[-.105,.125,.12]);if(t&&!P.prone){P.lunge={e:t.e,t:.19};P.runOn=P.runOn&&t.l>2}}
+function melee(){const w=W_,f=V3(0,0,-1).applyQuaternion(cam.quaternion),t=meleeTgt(2.55),kn=w.cur==='knife';P.lunge=null;if(kn)jolt([-.25,-.25,3.4],[-.55,1.9,-1.5]);else jolt([-.05,.015,.36],[.44,-.29,-.19]);
+ if(t){const e=t.e,back=V3(-Math.sin(e.yaw),0,-Math.cos(e.yaw)).dot(V3(t.d.x,0,t.d.z).normalize())>.35;w.mhit=1;const p=t.c.clone().addScaledVector(t.d,-.12);p.y+=.12;G.hs=.095;G.rb=1;P.trauma=Math.min(1,P.trauma+.62);play('thud',{v:1.25,rv:.05});play('flesh',{v:.9,r:.8});play(kn?'knife':'crack',{v:.85,r:.9});if(kn)jolt([rand(-.4,.4),.7,-2.6],[1.1,-2.0,1.7]);else jolt([.016,.16,-.81],[.35,-.21,.06]);gunJolt([.5,.35,2.4],[2.2,-2.4,-2.8]);
   blood(p,t.d.clone().add(V3(-.5,.25,0).applyQuaternion(cam.quaternion)).normalize(),1.7);G.bl=Math.min(1,(G.bl||0)+rand(.35,.6));const ns=back||e.st==='down'||kn;e.stun=.75;e.kb=t.d.clone().setY(0).normalize().multiplyScalar(5.2);damageEnemy(e,ns?400:155,'knife',p,V3(t.d.x*1.5,.35,t.d.z*1.5));return}
- const h=ray(cam.position,f,1.75);if(h){if(h.c.door&&!h.c.door.broken){kickDoor(h.c.door);return}w.mhit=1;G.hs=.05;P.trauma=Math.min(1,P.trauma+.30);jolt([0,.2,-2.0],[.7,-1.5,1.2]);gunJolt([.3,.2,1.6],[1.4,-1.6,-1.8]);play('thud',{v:.55,r:1.25});if(h.c.glass)hitGlass(h.c,h.p,fwd().multiplyScalar(1.6),true);else{play('im_'+(h.c.m==='fence'?'metal':h.c.m),{v:.7,pos:h.p});puff(h.p,h.n,h.c.m,1);const D=h.c.car?0:DEC[h.c.m==='concrete'?'plaster':h.c.m];if(D)D.add(h.p,h.n,h.c.m==='metal'?.06:.13)}}
+ const h=ray(cam.position,f,1.75);if(h){if(h.c.door&&!h.c.door.broken){kickDoor(h.c.door);return}w.mhit=1;G.hs=.05;P.trauma=Math.min(1,P.trauma+.30);if(kn)jolt([0,.2,-2.0],[.7,-1.5,1.2]);else jolt([0,.106,-.7],[.27,-.16,.046]);gunJolt([.3,.2,1.6],[1.4,-1.6,-1.8]);play('thud',{v:.55,r:1.25});if(h.c.glass)hitGlass(h.c,h.p,fwd().multiplyScalar(1.6),true);else{play('im_'+(h.c.m==='fence'?'metal':h.c.m),{v:.7,pos:h.p});puff(h.p,h.n,h.c.m,1);const D=h.c.car?0:DEC[h.c.m==='concrete'?'plaster':h.c.m];if(D)D.add(h.p,h.n,h.c.m==='metal'?.06:.13)}}
  else for(const q of PROPS){const c=V3().copy(q.b.position),d=c.sub(cam.position),l=d.length();if(l<1.9&&d.divideScalar(l).dot(f)>.7){const m=Math.min(q.b.mass,3);q.b.wakeUp();q.b.applyImpulse(new CANNON.Vec3(f.x*7*m,3*m,f.z*7*m),new CANNON.Vec3(.05,.05,0));play('im_wood',{v:.6,pos:q.mesh.position});P.trauma=Math.min(1,P.trauma+.2);break}}}

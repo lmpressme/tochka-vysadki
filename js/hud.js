@@ -162,7 +162,7 @@ function feed(a,b,k){
  else if(k==='knife'||k==='frag')w.innerHTML=IC[k];
  else{
   // У каждого стрелка свой силуэт. Бит 32 в сетевом состоянии означает пистолет.
-  const pistol=a===P?W_.cur==='pistol':!!(a.net&&(NET.peers.get(a.net)?.s?.[5]&32));
+  const pistol=a===P?W_.cur==='pistol':a.primary==='pistol';
   const gun=a===P?GUNS.smg.id:a.primary;
   const icon=document.createElement('img');
   icon.src=pistol?GSIL.pistol:GSIL[gun]||GSIL.smg;

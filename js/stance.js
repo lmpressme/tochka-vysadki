@@ -120,16 +120,18 @@ function poseProne(e,dt){
  set('chest',at(.016*sway,.285+breath,-.073));
  set('head',at(.01,.434+breath+.054*Math.sin(pitch),.098));
  const gun=at(.06,.353+breath+.20*Math.sin(pitch),.321-.03*(e.kick||0));
+ if(e.primary==='pistol')gun.addScaledVector(look,.106).addScaledVector(r,-.035);
  const prev=e.gun.quaternion.clone();
  gunAt(e,e.gun.position.clone().lerp(gun,k),look,up);
  e.gun.quaternion.slerp(prev,1-k);
  for(const [h,s] of [['L',-1],['R',1]]){
   const lift=Math.max(0,s*sway);
-  set('sh'+h,at(.215*s,.286+breath,-.123+.065*s+.039*sway*s));
+  // При хвате за одну рукоятку плечи почти на одной линии даже при ползании.
+  set('sh'+h,at(.215*s,.286+breath,-.123+(e.primary==='pistol'?-.025:.065)*s+.039*sway*s));
   set('hip'+h,at(.105*s+.025*sway,.171,-.526));
   set('ft'+h,at(s*(.207+.063*lift),.104+.032*lift,-1.396+.134*lift));
   J['kn'+h]=ik(J['hip'+h],J['ft'+h],A.l1,A.l2,r.clone().multiplyScalar(s).addScaledVector(up,-.21));
-  const grip=GP.smg[h];
+  const grip=(e.primary==='pistol'?GP.pistol:GP.smg)[h];
   J['ha'+h].copy(grip.p).applyQuaternion(e.gun.quaternion).add(e.gun.position);
   J['el'+h]=ik(J['sh'+h],J['ha'+h],A.a1,A.a2,r.clone().multiplyScalar(s*(.96-.15*sway*s)).addScaledVector(up,-.85));
   e.pO.hands[h]={q:e.gun.quaternion.clone().multiply(grip.q)};
@@ -193,6 +195,7 @@ function poseSlide(e,dt){
  const head=chest.clone().addScaledVector(f,.098).addScaledVector(up,.188+.046*Math.sin(pitch));
  target('head',head);e.pO.look=look;
  const grip=head.clone().addScaledVector(r,.042).addScaledVector(up,-.138).addScaledVector(look,.232-.025*(e.kick||0));
+ if(e.primary==='pistol')grip.addScaledVector(look,.16).addScaledVector(r,-.024);
  const prev=k<1?e.gun.quaternion.clone():null;
  gunAt(e,k===1?grip:e.gun.position.clone().lerp(grip,k),look,up.clone().addScaledVector(r,.132-.16*exit));
  if(prev)e.gun.quaternion.slerp(prev,1-k);
@@ -200,7 +203,7 @@ function poseSlide(e,dt){
  for(const [h,s] of [['L',-1],['R',1]]){
   const left=s<0;
   target('sh'+h,chest.clone().addScaledVector(r,s*.217*Math.cos(twist)).addScaledVector(f,s*.217*Math.sin(twist)+.025).addScaledVector(up,-.03-s*.015));
-  const g=GP.smg[h];
+  const g=(e.primary==='pistol'?GP.pistol:GP.smg)[h];
   J['ha'+h].copy(g.p).applyQuaternion(e.gun.quaternion).add(e.gun.position);
   J['el'+h]=ik(J['sh'+h],J['ha'+h],S.a1,S.a2,r.clone().multiplyScalar(s*.78).addScaledVector(up,-1).addScaledVector(f,-.12));
   e.pO.hands[h]={q:e.gun.quaternion.clone().multiply(g.q)};

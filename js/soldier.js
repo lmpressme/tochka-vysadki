@@ -108,7 +108,7 @@ const visorBackdrop={value:null};
 function setOperatorLens(mesh,style,backdrop){
  if(backdrop)visorBackdrop.value=backdrop;
  const m=mesh.userData.patch?.material;if(!m)return;
- m.userData.visor.value.setHex(style==='amber'?0xca8950:0x81adbf);
+ m.userData.visor.value.setHex(style==='smoke'?0x3d464c:style==='amber'?0xca8950:0x81adbf);
  mesh.userData.lens=style
 }
 function operatorTrim(m){
@@ -290,6 +290,7 @@ function buildPatches(pos,idx,si,sw){
    const pts=Array.from({length:21},(_,k)=>fold(k*Math.PI*.1,t+.058*Math.cos(k*Math.PI*.3)).toArray());
    tube(sw?A.rubber:A.wire,C,pts,.002,28)
   }
+  const visorStart=ix.length;
   // Изогнутый щиток с посадкой под переносицу, резиновая окантовка и петли.
   function shield(x,y){
    const a=(x-.5)*2,notch=Math.exp(-a*a*59),top=1.719-.013*Math.pow(a,6),bot=1.644+.019*notch+.014*Math.pow(a,6);
@@ -311,6 +312,38 @@ function buildPatches(pos,idx,si,sw){
    tube(A.rubber,H,[[s*.105,1.69,-.052],[s*.098,1.687,-.005],[s*.084,1.668,.018],[s*.071,1.654,.016]],.0054,10);
   }
   // Отдельный диапазон индексов для всех деталей, снимаемых с каской.
+  const mirrorEnd=ix.length;
+  // Очки с раздельными дымчатыми линзами. Геометрия и крепления
+  // следуют за костью головы даже при снятой каске.
+  for(const s of [-1,1]){
+   const pane=(u,v)=>{
+    const corner=Math.pow(Math.abs(2*u-1),9);
+    const upper=1.711+.003*Math.sin(Math.PI*u)+.002*u-.006*corner;
+    const lower=1.646+.006*u+.022*(1-u)**5+.008*corner;
+    const x=.008+.079*u+.006*(1-v)*(1-2*u);
+    const z=-.174+.049*(x/.087)**2+.009*(v-.51)**2
+     -.014*sm((v-.27)/.73)*(1-.7*(x/.087)**4);
+    return V3(x*s,lerp(lower,upper,v),z)
+   };
+   grid(A.lens,H,23,9,(u,v)=>pane(s===1?1-u:u,v));
+   const rim=(v)=>Array.from({length:22},(_,i)=>pane(i/21,v).toArray());
+   tube(A.dark,H,rim(1),.0055,24,8);
+   tube(A.rubber,H,rim(0),.0022,24,7);
+   for(const side of [0,1]){
+    const edges=[0,.25,.50,.75,1].map(v=>pane(side,v).toArray());
+    tube(A.rubber,H,edges,side?.0038:.0032,10,8)
+   }
+   // Тонкая дужка со вставкой и винтом у шарнира.
+   const temple=[[.084,1.698,-.139],[.091,1.700,-.112],[.095,1.700,-.078],
+    [.094,1.699,-.046],[.091,1.693,-.022],[.085,1.670,.002]];
+   tube(A.dark,H,temple.map(([x,y,z])=>[s*x,y,z]),.0049,16,9);
+   box(A.rubber,H,s*.09,1.699,-.114,.011,.018,.034,.32*s);
+   box(A.edge,H,s*.097,1.699,-.109,.0018,.006,.020,.32*s);
+   add(new T.CylinderGeometry(.0024,.0024,.003,10).rotateZ(Math.PI/2).translate(s*.096,1.699,-.121),H,A.metal);
+   tube(A.rubber,H,[[s*.008,1.695,-.181],[s*.013,1.68,-.168],[s*.016,1.67,-.156]],.005,8,8)
+  }
+  tube(A.dark,H,[[-.024,1.713,-.182],[-.011,1.708,-.187],[0,1.707,-.189],[.011,1.708,-.187],[.024,1.713,-.182]],.0047,14,9);
+  tube(A.rubber,H,[[-.012,1.687,-.177],[0,1.696,-.181],[.012,1.687,-.177]],.0035,9,8);
   const visorEnd=ix.length;
   for(const s of [-1,1]){
    // Кабель от крепления и прижим наушников.
@@ -344,11 +377,20 @@ function buildPatches(pos,idx,si,sw){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   g.setAttribute('skinIndex',new T.BufferAttribute(new Uint8Array(I),4));
   g.setAttribute('skinWeight',new T.BufferAttribute(new Uint8Array(Wt),4,true));
-  g.userData.visorEnd=visorEnd;g.setIndex(ix);g.computeVertexNormals();return g
+  // Общие атрибуты и веса. Снимаем очки и каску независимо друг от друга.
+  g.setIndex(ix);g.computeVertexNormals();
+  const key=(sw?'swat':'mc')+(ctf?'Team':'');
+  for(const [style,start,end]of [['mirror',visorStart,mirrorEnd],['none',visorStart,visorStart],['smoke',mirrorEnd,visorEnd]]){
+   const geo=new T.BufferGeometry();
+   for(const [name,attr] of Object.entries(g.attributes))geo.setAttribute(name,attr);
+   geo.userData.visorEnd=visorStart+(end-start);
+   geo.userData.eyewear=style;
+   geo.setIndex(ix.slice(0,visorStart).concat(ix.slice(start,end),ix.slice(visorEnd)));
+   PATCH[key+(style==='mirror'?'':style)]=geo
+  }
  }
  for(const kit of ['swat','mc']){
-  PATCH[kit]=join(kit==='swat',false);
-  PATCH[kit+'Team']=join(kit==='swat',true)
+  join(kit==='swat',false);join(kit==='swat',true)
  }
 }
 // Рельеф уже запечён в модели. Нить проявляется только вблизи, синяя
@@ -369,31 +411,53 @@ function finishUniform(mat){
  }
 }
 const kitMap=(kit=SET.kit)=>kit==='swat'&&TX.t_sol_swat||TX.t_sol;
-function kitOn(m,kit=SET.kit,team=0){
+function kitOn(m,kit=SET.kit,team=0,eyewear='mirror'){
  const sw=kit==='swat',q=m.userData.patch;
  m.material.map=kitMap(kit);
  m.material.normalScale.setScalar(sw?1.17:.94);
  m.material.color.setRGB(...(sw?[1.15,1.10,.98]:[.54,.59,.46]));
  if(q){
-  q.geometry=PATCH[(sw?'swat':'mc')+(team?'Team':'')];
+  q.geometry=PATCH[(sw?'swat':'mc')+(team?'Team':'')+(eyewear==='none'||eyewear==='smoke'?eyewear:'')];
   q.material.map=KIT_ATLAS[team]||KIT_ATLAS[0];
   if(!m.userData.lens)setOperatorLens(m,sw?'ice':'amber')
  }
 }
+// У всех участников матча одинаковые seed и номера ботов (от 1000).
+// Состав и порядок появления бойцов, настройки игрока и игровой ГСЧ не нужны.
+function botAppearance(seed,id){
+ const roll=rng(seed^0x4f555446),i=Math.abs(id-1000);
+ // У соседей в каждой паре разные бойцы, форма и каска. За восемь
+ // номеров встречаются все сочетания этих трёх признаков.
+ const bits=(roll()*8|0)^(i&6)^(i&1?7:0);
+ function option(index,none,a,b){
+  const variants=roll()<.5?[none,a,b]:[none,b,a];
+  if(roll()<.5)[variants[0],variants[1]]=[variants[1],variants[0]];
+  return variants[index%3]
+ }
+ // Первый дуэт уже показывает варианты с аксессуаром и без него.
+ // Сдвиг очков раз в три номера даёт все девять сочетаний с маской.
+ return {
+  operator:bits&1?'aslan':'maxim',kit:bits&2?'swat':'mc',helmet:!!(bits&4),
+  mask:option(i,false,true,'olive'),
+  eyewear:option(i+Math.floor(i/3),'none','smoke','mirror')
+ }
+}
 function kitTint(e){
  const team=e.team===1||e.team===2?e.team:0;
- const kit=e.net&&(e.kit==='swat'||e.kit==='mc')?e.kit:team?(team===1?'swat':'mc'):SET.kit;
- kitOn(e.sm,kit,team);
- const op=e.net&&e.operator;
- setOperatorLens(e.sm,(op?op==='aslan':kit==='swat')?'ice':'amber');
+ const dressed=e.net||e.botLook;
+ const kit=dressed&&(e.kit==='swat'||e.kit==='mc')?e.kit:team?(team===1?'swat':'mc'):SET.kit;
+ const op=dressed&&e.operator,eyewear=op?e.eyewear:'mirror';
+ kitOn(e.sm,kit,team,eyewear);
+ setOperatorLens(e.sm,eyewear==='smoke'?'smoke':(op?op==='aslan':kit==='swat')?'ice':'amber');
  // Body slots can be reused for AI. Return an old slot to its base mesh as well.
  if(op||e.hadCostume){
   const actor={mesh:e.sm,B:e.B};
-  dressFace(actor,op,e.mask);fitCover(actor,op?kit:null,e.helmet!==false);
+  dressFace(actor,op,e.mask,eyewear);fitCover(actor,op?kit:null,e.helmet!==false);
   fitHair(actor,op,e.helmet!==false,e.mask);
   e.hadCostume=!!op
  }
- e.sm.material.color.multiplyScalar([1,.94,1.05,.98,.90][e.i%5]||1)
+ const shade=e.botLook?e.id:e.i;
+ e.sm.material.color.multiplyScalar([1,.94,1.05,.98,.90][shade%5]||1)
 }
 function setKit(){
  for(const s of SKINS)if(!s.m.userData.stage)kitOn(s.m);

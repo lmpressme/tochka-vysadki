@@ -3,7 +3,7 @@
    Положение и размеры ниже в мм в позе покоя. */
 const dressFace=(()=>{
  const first=24817,last=26288,oldGlass=29750,endGlass=30402;
- const glasses=new WeakMap(),heads=new WeakMap(),shared={};
+ const glasses=new WeakMap(),heads=new WeakMap(),skinPixels=new WeakMap(),shared={};
  const sat=a=>Math.max(0,Math.min(1,a)),fade=(a,b,x)=>sm((x-a)/(b-a));
  const spot=(x,y,rx,ry)=>Math.exp(-x*x/(rx*rx)-y*y/(ry*ry));
   // Fullness only at the deltoid and upper arm, without widening the torso.
@@ -93,7 +93,42 @@ const dressFace=(()=>{
   const frame=spot(x-27,y-1604,5,10)+spot(x-18,y-1595,8,6);
   return sat(Math.max(side,chin,moustache,frame))*fade(1661,1645,y)*fade(1531,1545,y)
  }
- function skinMap(dark){
+ // Размеры в миллиметрах в локальных координатах головы. Край ткани
+ // приподнят над переносицей и обходит скулы без углов у висков.
+ function opening(x,y){
+  const nose=spot(x,0,16,1),v=y-1681-4*nose;
+  return 21*(Math.pow((x/64)**4+(v/(21-2*nose))**4,.25)-1)
+ }
+ const brow=(x,aslan)=>1690.6+(aslan?1.4:0)+3.9*Math.sin((x-13)*.063)-.0045*(x-37)**2;
+ // Рассеянный свет под козырьком. Веко и лицо делят одни координаты кожи.
+ function bounce(shader,face=false){
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec2 eyeMm=(vMapUv-vec2(.5,146./224.))*224.;
+   vec2 extent=vec2(eyeMm.x/86.,(eyeMm.y+14.)/86.);
+   float incident=outgoingLight.r/max(.035,diffuseColor.r);
+   float fill=min(.29,incident*.55)*(1.-smoothstep(.35,1.45,incident));
+   float skinTone=smoothstep(.012,.065,diffuseColor.r-diffuseColor.b);
+   outgoingLight+=diffuseColor.rgb*fill*skinTone*(1.-smoothstep(.54,1.12,length(extent)))${face?'*zone.x':''};
+   #include <opaque_fragment>`)
+ }
+ function orbit(x,y){
+  const u=x-32,v=y-1680;
+  // Продолжение контура скул до брови. Веки используют эту же поверхность.
+  const bone=147.6-.238*u-.0064*u*u;
+  const bridge=(6.7+6*fade(0,-20,v))*spot(x,0,11,1);
+  return bone+bridge+4.7*fade(3,21,v)+2.15*spot(u-6,v+31,32,20)
+ }
+ // На стыке века и скулы направление света должно меняться непрерывно.
+ // У края накладки берём нормаль общей поверхности лица в той же точке.
+ const cheekNormal=V3(),surfaceNormal=V3();
+ function joinOrbit(g,i,x,y,amount){
+  if(amount<=0)return;
+  const u=Math.abs(x),normals=g.attributes.normal;
+  cheekNormal.set(Math.sign(x)*(orbit(u-.5,y)-orbit(u+.5,y)),orbit(u,y-.5)-orbit(u,y+.5),-1).normalize();
+  surfaceNormal.fromBufferAttribute(normals,i).lerp(cheekNormal,amount).normalize();
+  normals.setXYZ(i,surfaceNormal.x,surfaceNormal.y,surfaceNormal.z)
+ }
+ function skinMap(dark,open=false){
   let seed=dark?45513:7801;
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const tex=canvas(512,512,(ctx,w,h)=>{
@@ -103,13 +138,22 @@ const dressFace=(()=>{
     const grain=rand()+rand()+rand()-1.5;
     const flush=spot(x-44,y-1635,25,17)+.75*spot(x,y-1642,14,10);
     const fold=spot(x-(22+.49*(1630-y)),y-1617,2.5,16);
-    const ao=.36*spot(x-31,y-1675,28,23)+.27*spot(x,y-1631,21,5)+.24*spot(x,y-1597,17,4)+fold*.17;
+    const ao=(open?.115:.36)*spot(x-31,y-1675,28,23)+.27*spot(x,y-1631,21,5)+.24*spot(x,y-1597,17,4)+fold*.17;
     const f=(1-ao)*(.74+.26*fade(1558,1608,y))*(1-.16*fade(53,95,x));
     const n=grain*14+Math.sin(x*.5+y*.37)*1.9+Math.cos(u*.23-y*.1)*2.3;
     let r=((dark?183:211)+flush*11+n)*f,g=((dark?122:148)-flush*6+n)*f,b=((dark?85:111)-flush*3+n)*f;
     function tint(a,R,G,B){r+=(R-r)*a;g+=(G-g)*a;b+=(B-b)*a}
-    const arc=1703+3.2*Math.sin(.065*x)-.007*(x-26)*(x-26);
-    tint(.82*spot(x-31,y-arc-grain*.85,24,4),53,37,27);
+    if(open){
+     const arc=brow(x,dark),v=y-1680;
+     tint(.51*spot(x-30,y-arc-grain*.76,22,3.1),dark?34:61,33,24);
+     tint(.10*spot(x-31,v-8,20,5)+.075*spot(x-15,v,6,11),64,34,27);
+     tint(.14*spot(x-32,v+10-.012*(x-33)**2,14,.91),103,55,39);
+     tint(.13*spot(x-49,v+2+.16*(x-49),8,.59),88,54,33);
+     tint(.11*spot(x-33,v+7,15,3),154,89,72)
+    }else{
+     const arc=1703+3.2*Math.sin(.065*x)-.007*(x-26)*(x-26);
+     tint(.82*spot(x-31,y-arc-grain*.85,24,4),53,37,27)
+    }
     const hairline=fade(0,1,(y-1743+.37*x+grain*1.4)/6)*fade(40,76,x);
     tint(hairline*.9,42+n,32+n,27+n);
     const lip=y-1608.7+.003*x*x+.75*Math.cos(u*.29);
@@ -122,12 +166,27 @@ const dressFace=(()=>{
     tint(sat(hairs*stubble+spot(x-33,y-1593,23,16)*.08),38+fibre,29+fibre,24+fibre);
     d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255
    }
-   ctx.putImageData(px,0,0)
+   ctx.putImageData(px,0,0);
+   if(open){
+    ctx.translate(w*.5,0);ctx.scale(w/224,h/224);ctx.lineCap='round';
+    // Волоски у переносицы направлены вверх, ближе к виску ложатся по дуге.
+    for(const side of [-1,1])for(let i=0;i<320;i++){
+     const x=11+rand()*42,k=(x-11)/42,dx=1.4+4*k+rand()*2;
+     const y=brow(x,dark)+(rand()+rand()-1)*4.9*(1-.64*k)-1;
+     const end=brow(x+dx,dark)+(y-brow(x,dark))*.72+2.1*(1-k)+rand()*1.2;
+     ctx.strokeStyle=dark?'rgba(34,19,13,.49)':'rgba(68,42,29,.39)';
+     ctx.lineWidth=.15+.33*rand();ctx.beginPath();ctx.moveTo(side*x,1758-y);
+     ctx.quadraticCurveTo(side*(x+dx*.35),1758-y-1.9,side*(x+dx),1758-end);ctx.stroke()
+    }
+   }
   });
   tex.flipY=true;tex.anisotropy=4;return tex
  }
  // Плотная вязка по бокам, накладка из сетки и двойные строчки вокруг дыхательной панели.
- function weave(olive){
+ function weave(olive,skin){
+  const sw=skin?.image.width;
+  if(skin&&!skinPixels.has(skin))skinPixels.set(skin,skin.image.getContext('2d').getImageData(0,0,sw,sw).data);
+  const faceMap=skinPixels.get(skin);
   const tex=canvas(768,768,(ctx,w,h)=>{
    const px=ctx.createImageData(w,h),d=px.data;
    let seed=3104;
@@ -152,13 +211,101 @@ const dressFace=(()=>{
      }
     }
     value*=.83+.17*fade(1565,1600,y);
-    d[k]=value*(olive?1.27:.83);d[k+1]=value*(olive?1.26:.895);d[k+2]=value*.93;d[k+3]=255
+    d[k]=value*(olive?1.27:.83);d[k+1]=value*(olive?1.26:.895);d[k+2]=value*.93;d[k+3]=255;
+    if(faceMap&&x<73&&y>1650&&y<1716){
+     const edge=opening(x,y),inner=fade(.23,-.23,edge),t=4*(Math.floor(j*sw/h)*sw+Math.floor(i*sw/w));
+     const hem=1-.42*spot(edge-.23,0,.5,1)+.37*spot(edge-1.27,0,.8,1)-.41*spot(edge-2.95,0,.48,1);
+     const thread=Math.abs(edge-3.77)<.26&&Math.cos((x+.7*y)*2.51)>-.3?42:0;
+     const ao=.58+.42*fade(0,4,-edge);
+     for(let c=0;c<3;c++)d[k+c]=lerp(d[k+c]*hem+thread,faceMap[t+c]*ao,inner)
+    }
    }
    ctx.putImageData(px,0,0)
   });
   tex.anisotropy=4;return tex
  }
- function model(actor,data,dark,mask){
+ // Влажная поверхность глаза с мягкой тенью верхнего века. Две половины
+ // атласа раздельные, поэтому волокна радужки и капилляры не зеркальны.
+ function irisMap(dark){
+  const tex=canvas(768,192,(ctx,w,h)=>{
+   const px=ctx.createImageData(w,h),d=px.data;
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const side=i<w/2?-1:1,u=(i%(w/2))*64/w-16,x=u+.69,y=8-16*j/h-.53;
+    const r=Math.hypot(x,y)/(dark?1.135:1),a=Math.atan2(y,x),q=a+side*2.48;
+    const rays=.13*Math.sin(49*q+.45*r)+.15*Math.sin(137*q+1.2*r)+.13*Math.cos(77*q-r*.2)+.1*Math.cos(21*q+r);
+    const rim=fade(6.44,5.17,r)*fade(2.54,3.26,r);
+    const depth=.62-.26*y/6+.20*Math.sin(r*2.7+Math.cos(19*q))+rays;
+    const haze=spot(r-3.16,0,.94,1),fill=fade(6.78,5.94,r);
+    const light=fade(2.85,-2.6,y)*.47+.53;
+    const iris=dark?[28,20,16]:[75,112,119];
+    const corner=fade(5,14,Math.abs(u));
+    const sclera=[161-59*corner,151-83*corner,139-76*corner];
+    // Точечное отражение источника света на выпуклой роговице.
+    const glint=spot(x-1.92*side,y-1.25,.68,.43)+.44*spot(x+2.81*side,y-.51,.27,.46);
+    const fog=spot(x-1.05*side,y-2.52,3.86,1.25);
+    const k=(j*w+i)*4;
+    for(let c=0;c<3;c++){
+     const pigment=dark?(r<2.7?5:11)+rim*(iris[c]*depth+5*haze)
+                         :(r<2.4?10:26)+rim*(iris[c]*depth+(c===0?34:14)*haze);
+     d[k+c]=lerp(sclera[c],pigment,fill)*light+glint*360+fog*(30+c*10)
+    }
+    d[k+3]=255
+   }
+   ctx.putImageData(px,0,0)
+  });
+  return tex
+ }
+ function eyes(actor,dark,skin){
+  const pos=[],col=[],uv=[],idx=[],blend=[],geo=new T.BufferGeometry();
+  const steps=64;
+  function ring(side,lid,r,start){
+   for(let i=0;i<steps;i++){
+    const angle=i*2*Math.PI/steps,c=Math.cos(angle),s=Math.sin(angle),t=Math.abs(s);
+    const dx=(dark?15.6:13.7)*c;
+    const dy=dark?1.38*c+s*(s>0?4.74-.89*c:4.2+.54*c)*(.48+.52*t)
+                 :1.14*c+s*(s>0?2.98-.77*c:3.27+.61*c)*(.36+.64*t);
+    const u=lid?dx+c*r:r*dx,v=lid?dy+s*r:r*dy,x=32+u,y=1680+v;
+    const cornea=(a,b)=>149.5-.218*a-.0235*a*a-.031*b*b+.72*spot(a,b,7,7);
+    let z,k;
+    if(lid){
+     const crease=s>0?2.95:3.48;
+     const arc=(s>0?.44:.26)*spot(r-.84,0,.89,1)-(s>0?.32:.09)*spot(r-crease,0,.98,1);
+     z=lerp(cornea(dx,dy)+.12+arc,orbit(x,y)+.18,fade(.22,7.8,r))-.74*fade(8.1,13,r);
+     k=1-(s>0?.91:.35)*spot(r-.19,0,.71,1)-(s>0?.21:.13)*t*spot(r-crease,0,.83,1);
+     uv.push(.5+side*x/224,(y-1534)/224)
+    }else{
+     z=cornea(u,v);k=1-.47*fade(.66,1,r)*(s>0?1:.56);
+     uv.push((side<0?.25:.75)+u/64,.5+v/16)
+    }
+    blend.push(lid?fade(1.8,5.8,r):0);
+    pos.push(.001*side*x,.001*y,-.001*z);col.push(k,k*(lid?1-.19*fade(1.2,0,r):1),k);
+    if(!start){
+     const a=pos.length/3-1,b=a+(i===steps-1?1-steps:1);
+     if(side<0)idx.push(a-steps,a,b,a-steps,b,b-steps);
+     else idx.push(a-steps,b,a,a-steps,b-steps,b)
+    }
+   }
+  }
+  for(const side of [-1,1])for(let i=0;i<=10;i++)ring(side,false,i/10,i===0);
+  const cut=idx.length;
+  for(const side of [-1,1])for(const r of [0,.24,.48,.76,1.1,1.6,2,2.6,3,3.5,4,4.8,5.8,7,8,9.5,10.5,11.8,13])ring(side,true,r,r===0);
+  geo.setIndex(idx);geo.addGroup(0,cut,0);geo.addGroup(cut,idx.length-cut,1);
+  const bone=new Uint8Array(4*pos.length/3),wt=new Uint8Array(bone.length);
+  for(let i=0;i<bone.length;i+=4){bone[i]=SOL.bones.indexOf('head');wt[i]=255}
+  geo.setAttribute('skinIndex',new T.BufferAttribute(bone,4));geo.setAttribute('skinWeight',new T.BufferAttribute(wt,4,true));
+  for(const [name,arr,n] of [['position',pos,3],['color',col,3],['uv',uv,2]])geo.setAttribute(name,new T.Float32BufferAttribute(arr,n));
+  geo.computeVertexNormals();
+  for(let i=0;i<blend.length;i++)if(blend[i])joinOrbit(geo,i,pos[i*3]*1000,pos[i*3+1]*1000,blend[i]);
+  const iris=shared['iris'+dark]??=irisMap(dark);
+  const globe=new T.MeshStandardMaterial({map:iris,emissiveMap:iris,emissive:new T.Color(.17,.17,.17),roughness:.79,vertexColors:true});
+  const lids=new T.MeshStandardMaterial({map:skin,roughness:.74,vertexColors:true,emissive:new T.Color(.010,.005,.002)});
+  lids.onBeforeCompile=shader=>bounce(shader);
+  lids.customProgramCacheKey=()=>'operator-eyelid';
+  const m=new T.SkinnedMesh(geo,[globe,lids]);m.name='Eyes';m.frustumCulled=false;m.receiveShadow=true;
+  m.bind(actor.mesh.skeleton,actor.mesh.bindMatrix);
+  return m
+ }
+ function model(actor,data,dark,mask,visibleEyes){
   const geo=new T.BufferGeometry(),n=data.pos.length;
   const xyz=new Float32Array(n*3),uv=new Float32Array(n*2),col=new Float32Array(n*3);
   const bone=new Uint8Array(n*4),wt=new Uint8Array(n*4);
@@ -185,9 +332,23 @@ const dressFace=(()=>{
     const cover=fade(120,146,f)*fade(54,32,x)*fade(1565,1589,y)*fade(1645,1620,y);
     depth=lerp(depth,176+.165*(y-1608)-.007*x*x-f,cover)
    }
-   const tuft=hair*fade(1613,1570,y),width=mask?1.028:(dark?1.017:1+.047*spot(x-57,y-1596,23,32))+.075*tuft;
+   // У Аслана зауживаем спинку и крылья носа во всех вариантах без ткани.
+   // Черты лица при смене визора должны оставаться на месте.
+   const nose=dark?front*spot(x,y-1648,32,20):0;
+   depth-=nose*(4.9+1.1*spot(x-15,y-1644,8,8));
+   let socket=0;
+   if(visibleEyes&&f>84&&y>1635&&y<1725&&x<74){
+    const edge=opening(x,y),open=fade(3,-3,edge);
+    const u=x-32,v=y-1680;
+    socket=fade(86,112,f)*Math.max(fade(5,17,x),fade(-15,-4,v))*fade(72,51,x)*fade(mask?1650:1636,1667,y)*fade(1723,1708,y);
+    if(mask)depth=depth*(1-open)+1.7*spot(edge-1,0,2,1);
+    const aslan=visibleEyes==='aslan';
+    const hollow=6.75*fade(1.32,.79,Math.hypot(u/(aslan?17.5:15),v/(aslan?7.15:5.4)));
+    depth=lerp(depth,orbit(x,y)-hollow-f,socket)
+   }
+   const tuft=hair*fade(1613,1570,y),width=lerp(mask?1.028:(dark?1.017:1+.047*spot(x-57,y-1596,23,32))+.075*tuft,1,socket);
    const neck=fade(1602,1562,y)*fade(130,80,f);
-   xyz[i*3]=v.x*width*.001*(1+.112*neck);
+   xyz[i*3]=v.x*width*.001*(1+.112*neck-.235*nose);
    xyz[i*3+1]=(y-tuft*11)*.001;
    xyz[i*3+2]=(v.z-depth-5*tuft-1.4*hair+(v.z+27)*.105*neck)*.001;
    // Separate the back of the head and neck from the facial projection.
@@ -209,10 +370,17 @@ const dressFace=(()=>{
   for(const [name,a,k]of [['position',xyz,3],['uv',uv,2],['color',col,3],['skinIndex',bone,4],['skinWeight',wt,4]])
    geo.setAttribute(name,new T.BufferAttribute(a,k,name==='skinWeight'));
   geo.setIndex(data.tris);geo.setAttribute('region',new T.BufferAttribute(regions,3));geo.computeVertexNormals();
-  const map=mask?weave(mask==='olive'):skinMap(dark);
+  if(visibleEyes)for(let i=0;i<n;i++){
+   const x=xyz[3*i]*1000,y=xyz[3*i+1]*1000;
+   const edge=mask?fade(0,-3,opening(Math.abs(x),y)):1;
+   const area=fade(1.20,.69,Math.hypot((Math.abs(x)-32)/29,(y-1680)/21));
+   if(area&&edge&&xyz[i*3+2]<-.102)joinOrbit(geo,i,x,y,area*edge)
+  }
+  const skin=visibleEyes?(shared['skin'+visibleEyes]??=skinMap(visibleEyes==='aslan',true)):null;
+  const map=mask?weave(mask==='olive',skin):skin||skinMap(dark);
   const mat=new T.MeshStandardMaterial({map,vertexColors:true,roughness:mask?.91:.74,metalness:0,
    emissive:mask?new T.Color(.008,.009,.011):new T.Color(.010,.005,.002)});
-  mat.customProgramCacheKey=()=>mask==='olive'?'cloth-olive':mask?'cloth-neck':dark?'face-a':'face-m';
+  mat.customProgramCacheKey=()=>(mask==='olive'?'cloth-olive':mask?'cloth-neck':dark?'face-a':'face-m')+(visibleEyes?'-open':'');
   mat.onBeforeCompile=shader=>{
    shader.vertexShader='attribute vec3 region;varying vec3 zone; varying vec3 localPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n zone=region;localPoint=position*1000.;');
    shader.fragmentShader='varying vec3 zone; varying vec3 localPoint;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
@@ -228,12 +396,14 @@ const dressFace=(()=>{
     float edge=1605.+side*side*.010+9.*(noise-.5);
     float fall=(1.-smoothstep(edge-15.,edge+8.,localPoint.y))*smoothstep(1540.,1577.,localPoint.y);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.026,.016,.010)*(.4+1.3*noise),sideburn*fall*(.58+.36*noise));`:''}
-   `)
+   `);
+   if(visibleEyes)bounce(shader,true)
   };
   const m=new T.SkinnedMesh(geo,mat);m.bind(actor.mesh.skeleton,actor.mesh.bindMatrix);
   m.name=mask?'Balaclava':dark?'Aslan':'Maxim';m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
   actor.mesh.add(m);
   if(dark)m.add(beardEdge(actor,data,geo));
+  if(visibleEyes)m.add(eyes(actor,visibleEyes==='aslan',skin));
   return m
  }
  // К корням применяется только поворот головы. Свободный край ниже
@@ -324,7 +494,7 @@ const dressFace=(()=>{
    strands.morphTargetInfluences[0]=arm;strands.morphTargetInfluences[1]=belt
   }
  }
- return function dressFace(actor,person,mask=false){
+ return function dressFace(actor,person,mask=false,eyewear='mirror'){
   const mesh=actor.mesh,patch=mesh.userData.patch;
   let d=heads.get(mesh);
   if(d?.shown)d.shown.visible=false;
@@ -335,17 +505,19 @@ const dressFace=(()=>{
   }
   mesh.geometry=shared.shape.body;
   patch.geometry=trim(patch.geometry);
-  const key=mask==='olive'?'olive':mask?'mask':person;
+  const visibleEyes=eyewear==='none'?person:null;
+  const base=mask==='olive'?'olive':mask?'mask':person;
+  const key=visibleEyes?base+'-eyes-'+person:base;
   if(!d.variants[key]){
    // Geometry and textures are shared, but each animated mesh uses its own bones.
    let copy;
-   if(!shared[key])copy=shared[key]=model(actor,shared.shape,key==='aslan',mask);
+   if(!shared[key])copy=shared[key]=model(actor,shared.shape,base==='aslan',mask,visibleEyes);
    else{
     copy=shared[key].clone();
     copy.traverse(part=>{if(part.isSkinnedMesh)part.bind(mesh.skeleton,mesh.bindMatrix)});
     mesh.add(copy)
    }
-   if(key==='aslan'&&mesh.userData.stage){
+   if(base==='aslan'&&mesh.userData.stage){
     // Оставляем исходную сетку без изгиба для сетевых игроков.
     if(shared[key]===copy)shared[key]=copy.clone();
     fitBeard(copy.children[0],actor.B)
