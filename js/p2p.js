@@ -39,6 +39,7 @@ function mkRoom(code,cfg){const r={code,c:new Map(),cfg:cleanCfg(cfg),n:0,play:n
  r.msg=(c,s)=>{if(s[0]==='!'){let m;try{m=JSON.parse(s.slice(1))}catch{return}ctl(c,m);return}if(!c.id)return;if(s[0]==='@'){const i=s.indexOf('|'),t=r.c.get(+s.slice(1,i));if(t)t.send(c.id+'|'+s.slice(i+1));return}for(const x of r.c.values())if(x!==c)x.send(c.id+'|'+s)};
  function ctl(c,m){if(m.t==='join'){if(c.id)return;if(r.c.size>=MAX){c.send(J({t:'no',m:'Комната заполнена'}));return}c.id=++r.n;let nm=String(m.name||'PLAYER').replace(/[<>&"]/g,'').slice(0,14);if([...r.c.values()].some(x=>x.name===nm))nm=nm.slice(0,12)+'_'+c.id;c.name=nm;const peers=[...r.c.values()].map(x=>({id:x.id,name:x.name}));r.c.set(c.id,c);if(c.me)r.host=c.id;c.send(J({t:'hi',id:c.id,room:code,host:r.host,cfg:r.cfg,peers,ips:[],play:r.play,el:r.play?(Date.now()-r.ts)/1000:0}));all({t:'in',p:{id:c.id,name:c.name}},c);return}
   if(m.t==='bye'){r.leave(c);c.bye&&c.bye();return}
+  if(m.t==='lobby'&&c.id){r.play=null;all({t:'lobby'});return}
   if(!c.me||!c.id)return;if(m.t==='cfg'){r.cfg=cleanCfg(m.cfg);r.play=null;all({t:'cfg',cfg:r.cfg})}if(m.t==='start'){r.play=m.m;r.ts=Date.now();all({t:'start',m:m.m})}if(m.t==='over')r.play=null}
  r.leave=c=>{if(!c.id)return;r.c.delete(c.id);const id=c.id;c.id=0;all({t:'out',id})};return r}
 const sock=()=>({readyState:0,p2p:true,onopen:null,onmessage:null,onclose:null,onerror:null,fail:null});

@@ -29,14 +29,14 @@ br:{n:'BATTLE ROYALE',downs:true,loot:true,zone:true,
   G.gT=(G.gT||0)-dt;const tick=G.gT<=0;if(tick)G.gT=.5;const dm=[3,4,6,9,13,18][ZN.st]*.5*2;P.gas=damp(P.gas||0,standing(P)&&P.p.y<60&&inGas(P.p)?1:0,3,dt);if(tick&&standing(P)&&P.p.y<60&&inGas(P.p))gasHurt(dm);
   if(NET.auth()){if(tick)for(const e of EN)if(e.on&&e.bot&&!e.net&&(e.st==='hunt'||e.st==='down')&&inGas(e.p))damageEnemy(e,dm,'gas',e.j.chest.clone(),V3(0,-.1,0),null);
    for(const b of BOTS)if(b.alive&&!b.e&&G.time>b.t){let p=null;for(let i=0;i<24&&!p;i++){const q=b.near&&standing(P)?randFree(P.p.x,P.p.z,13,40):randFree(0,0,0,PORT?72:80);if(EN.every(e=>!e.on||e.st==='dead'||d2(e.p,q)>9)&&d2(P.p,q)>11&&(!b.near||i>16||true))p=q}if(p)dropIn(b,p)}}
-  this.count()},
- count(){const L=[];if(standing(P))L.push(P.team||'me');for(const q of NET.list())if(q.alive)L.push(q.team||'p'+q.id);let bn=0;for(const b of BOTS)if(b.alive){bn++;L.push('b'+b.id)}G.left=NET.on&&!NET.host?G.leftN??L.length:L.length;if(NET.auth()&&G.state!=='end'&&G.time>3&&G.tot>1&&!G.done&&new Set(L).size<=1)finish({team:null,id:L[0]})},
+  downTick(dt);this.count()},
+ count(){const L=[];if(standing(P))L.push(P.team||'me');for(const q of NET.list())if(q.alive)L.push(q.team||'p'+q.id);let bn=0;for(const b of BOTS)if(b.alive){bn++;L.push('b'+b.id)}G.left=NET.on&&!NET.host?G.leftN??L.length:L.length;if(!NET.auth()||G.state==='end'||G.time<=3||G.done)return;if(squad()&&!standing(P)&&!mates().length){finish({team:null,id:'bots'});return}if(G.tot>1&&(BOTS.length||!squad())&&new Set(L).size<=1)finish({team:null,id:L[0]})},
  rush:e=>inGas(e.p)||ZN.mv&&Math.hypot(e.p.x-ZN.nx,e.p.z-ZN.nz)>ZN.nr+6,
  // вдали от игрока боты дерутся не с каждым встречным, иначе матч кончается за минуту
  truce:(e,a)=>a!==P&&!a.net&&e.d>42&&a.d>42&&G.left>4&&ZN.st<3&&((e.id+a.id)*7+(G.time/22|0)*5)%9>0,
  goal(e){if(Math.hypot(e.p.x-ZN.nx,e.p.z-ZN.nz)>ZN.nr*.9||ZN.st>1){const a=Math.atan2(e.p.z-ZN.nz,e.p.x-ZN.nx)+rand(-.9,.9),r=ZN.nr*Math.sqrt(rand(.05,.75)),k=freeNear(ZN.nx+Math.cos(a)*r,ZN.nz+Math.sin(a)*r,30);return{x:k<0?ZN.nx:cX(k),z:k<0?ZN.nz:cZ(k)}}for(let i=0;i<14;i++){const q=i<9&&Math.random()<.5?randFree(0,0,0,PORT?70:78,0):poi();if(Math.hypot(q.x-ZN.nx,q.z-ZN.nz)<ZN.nr&&d2(q,e.p)<58)return q}return randFree(e.p.x,e.p.z,6,30,0)},
  drop(){},kill(by,v){if(v.bot&&!v.net)v.bot.alive=false;if(v.net)NET.fell(v.net)},
- died(by){G.place=G.left;this.count();if(NET.on){setTimeout(()=>{if(G.state==='play'||G.state==='pause')spectate(by)},2100)}else setTimeout(()=>endGame(false),2100)}},
+ died(by){G.place=G.left;P.back=BACK;this.count();if(squad())return;if(NET.on){setTimeout(()=>{if(G.state==='play'||G.state==='pause')spectate(by)},2100)}else setTimeout(()=>endGame(false),2100)}},
 ctf:{n:'CAPTURE THE FLAG',downs:false,loot:false,zone:false,
  start(){gasM.visible=false;SC[1]=SC[2]=0;for(const t of[1,2])setFlag(t,0,null,null,1);const R=['a','a','d','m'],c=[0,0,0];for(const b of BOTS){b.role=R[c[b.team]++%4];b.t=rand(.2,2)}},
  base(t){const f=FL[t],s=t===1?-1:1;for(let i=0;i<40;i++){const x=f.home.x+s*rand(-1,5),z=f.home.z+rand(-9,9);if(freeAt(x,z)&&Math.hypot(x-f.home.x,z-f.home.z)>2.4&&!roofAt(x,z))return V3(x,gY(x,z),z)}return randFree(f.home.x,f.home.z,2,8)},
@@ -53,6 +53,17 @@ ctf:{n:'CAPTURE THE FLAG',downs:false,loot:false,zone:false,
  drop(a){if(a.flag&&NET.auth())setFlag(a.flag,2,null,a.p.clone())},
  kill(by,v){if(v.bot&&!v.net){v.bot.t=G.time+rand(4,6);v.bot.via=null}if(v.net)NET.fell(v.net)},
  died(){this.drop(P);P.resp=4}}};
+/* --- отряд в королевской битве: упавшего поднимает друг, иначе он сам возвращается; бой проигран, когда лежат все --- */
+const BACK=15,RVT=3,squad=()=>NET.on&&MD===MODES.br&&P.team>0,mates=()=>NET.list().filter(q=>q.team===P.team&&q.alive),fallen=()=>squad()?NET.list().filter(q=>q.team===P.team&&!q.alive&&q.s&&q.s[5]&8&&q.s[1]<60):[];
+function comeBack(p,hp,ar){P.p.set(p.x,floorY(p.x,p.z,p.y+.4),p.z);P.v.set(0,0,0);Object.assign(P,{hp,ar,mode:'walk',plates:Math.max(P.plates,1),h:1.8,eye:.5,step:0,cr:false,slide:0,roll:0,ads:0,ground:true,air:0,landT:2,prot:2.5,hurtT:0,pitch:0,mant:null,plate:0,car:null,back:0,rvq:null});if(W_.ammo[W_.cur]<5)W_.ammo[W_.cur]=GUNS[W_.cur].mag;W_.rel=0;setWeapon(W_.cur,true);G.hurt=G.arm=G.bl=G.gz=0;play('foley',{v:1});hudGun();netEv('back',{})}
+function downTick(dt){if(!squad()||G.done)return;
+ if(P.mode==='dead'){P.back=(P.back||BACK)-dt;const m=mates();if(!m.length)return;msg('DOWN. A FRIEND CAN REVIVE YOU. BACK IN '+Math.max(1,Math.ceil(P.back)),.4);if(P.back<=0){const s=m[0].s,q=s&&s[1]<60?randFree(s[0],s[2],5,16):randFree(ZN.nx,ZN.nz,0,Math.max(8,ZN.nr*.5));q.y=gY(q.x,q.z);comeBack(q,100,50);bigMsg('BACK IN ACTION')}return}
+ const q=P.rvq;if(!q)return;if(P.mode!=='walk'||!K.KeyF||!fallen().includes(q)||Math.hypot(q.s[0]-P.p.x,q.s[2]-P.p.z)>2.8){P.rvq=null;msg('');return}
+ P.rvT+=dt;msg('REVIVING '+q.name+'  '+Math.min(99,P.rvT/RVT*100|0)+'%',.3);if(P.rvT>=RVT){P.rvq=null;NET.to(q.id,['e','raise',{}]);xp(200,'REVIVED '+q.name);play('plate',{v:.8})}}
+function reviveActs(tryA){for(const q of fallen())tryA(V3(q.s[0],q.s[1]+.35,q.s[2]),2.6,'HOLD TO REVIVE',q.name,()=>{P.rvq=q;P.rvT=0;play('foley',{v:.9})},.3)}
+/* число ботов меняется и посреди матча: имена и команды берутся из того же зерна, поэтому списки у всех игроков совпадают */
+function setBots(n){const o=BOTS;if(n===o.length)return;const hs=[...NET.list()];roster(n,MD===MODES.ctf?'ctf':'br',G.seed,G.hum||[]);const R=['a','a','d','m'];BOTS=BOTS.map((b,i)=>{if(o[i])return o[i];b.t=G.time+rand(.5,7);b.near=Math.random()<.36;b.role=R[(i>>1)%4];return b});
+ for(const b of o.slice(n)){b.alive=false;const e=b.e;if(e){MD.drop(e);e.on=false;e.g.visible=false;b.e=null}}G.tot=1+hs.length+BOTS.length}
 function gasHurt(d){if(P.god)return;P.hp-=d;P.hurtT=0;G.gz=1;if(Math.random()<.5)play('hurt',{v:.3});if(P.hp<=0)playerDown(null,'gas')}
 /* смерть игрока: одна дорога для пуль, взрывов, падения и газа */
 function playerDown(by,part){if(P.mode==='dead'||P.mode==='spec')return;P.hp=0;P.mode='dead';P.deadT=0;P.resp=undefined;W_.rel=0;stopPlate();play('down',{v:.9,r:.7});say('dead',4,1,.2);G.deaths=(G.deaths||0)+1;P.by=by&&by!==P?by.id:null;netEv('pd',{by:by?by===P?NET.id:by.id:null,k:part,p:rv3(eyeP())});onKill(by,P,part);MD.died(by)}
