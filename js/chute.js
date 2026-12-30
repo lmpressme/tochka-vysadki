@@ -34,7 +34,7 @@ function updChute(dt){const md=P.mode,ch=md==='chute',rl=md==='drop'&&P.dropT<.7
   // отпущенная петля качается на канате
   CH.sv[q]+=((-CH.sw[q])*46-CH.sv[q]*2.4+swx*s*1.1)*dt;CH.sw[q]+=CH.sv[q]*dt;
   const u=u0.clone().add(V3(s*.10+CH.sw[q]*.5,0,0)).normalize();let c0;
-  if(rl){if(!CH.rel){CH.sv[0]=2.6;CH.sv[1]=-3.1;S.c0=S.c0||V3(s*.2,0,-.4)}if(q)CH.rel=1;c0=S.c0.clone().add(V3(s*.012,.030+up*up*1.5+up*.05,-up*.10))}else{c0=V3(.080,-.020,-.002).applyQuaternion(A.q).add(A.p);S.c0=c0.clone()}
+  if(rl){if(!CH.rel){CH.sv[0]=2.6;CH.sv[1]=-3.1;S.c0=S.c0||V3(s*.2,0,-.4)}if(q)CH.rel=1;c0=S.c0.clone().add(V3(s*.012,.030+up*up*1.5+up*.05,-up*.10))}else{c0=V3(.080,-.020,-.002).applyQuaternion(A.q).add(A.p);c0.x-=s*.013;c0.z-=.003;S.c0=c0.clone()}
   const at_=(d,o=0)=>c0.clone().addScaledVector(u,d).add(V3(o*d*d*2,0,0)),bow=j(1)*1.5+CH.sw[q]*.4,back=V3(s*.35,.15,1);
   const a0=at_(rl?.075:-.045),a1=at_(.085,bow),a2=at_(.150,bow),a3=at_(.205,bow),a4=at_(.262,bow),e=at_(.95,bow*.4);
   chSet(S.rope[0],a0,a1,.0105,.0052,back);chSet(S.rope[1],a1,a2,.0112,.0056,back);chSet(S.rope[2],a2,a3,.0105,.0056,back);S.rope[0].visible=!rl;

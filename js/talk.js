@@ -3,7 +3,7 @@
 const TALK={on:false,busy:false,mic:null,pc:new Map(),lv:0,an:null,note:'',
  say(t){this.note=t;const e=$('nTm');if(e)e.textContent=t;if(t&&G.state==='play')toastMsg(t)},
  async set(v){if(this.busy||v===this.on)return;if(v){if(!NET.on){this.say('Голосовой чат работает, когда ты в комнате с друзьями');return}
-   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){this.say('Браузер не даёт микрофон на этом адресе. Открой игру по ссылке на сайт');return}
+   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){this.say('На этом адресе браузер блокирует микрофон. Для голосового чата открой комнату в приложении.');return}
    this.busy=true;this.ui();let m=null;try{m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}catch(e){this.busy=false;this.say(e.name==='NotAllowedError'?'Браузер не пустил к микрофону. Разреши его в настройках сайта':'Микрофон не найден');this.ui();return}
    this.busy=false;if(!NET.on){m.getTracks().forEach(t=>t.stop());this.ui();return}this.mic=m;this.on=true;m.getAudioTracks()[0].onended=()=>this.set(false);if(AC){try{const s=AC.createMediaStreamSource(m);this.an=AC.createAnalyser();this.an.fftSize=512;s.connect(this.an);this.src=s}catch{}}
    for(const p of NET.list())this.join(p.id);this.say('')}
@@ -12,7 +12,7 @@ const TALK={on:false,busy:false,mic:null,pc:new Map(),lv:0,an:null,note:'',
  track(){const t=this.mic?this.mic.getAudioTracks()[0]:null;for(const c of this.pc.values())if(c.tr)c.tr.sender.replaceTrack(t).catch(()=>{})},
  // предлагает связь всегда тот, у кого номер меньше: встречных предложений не бывает
  join(id){NET.to(id,['v',{m:this.on?1:0}]);if(!this.on)return;if(NET.id<id)this.offer(id);else NET.to(id,['v',{w:1}])},
- make(id){const o=this.pc.get(id);if(o)this.drop(id);const pc=new RTCPeerConnection(ICE_),c={pc,tr:null,au:new Audio(),cand:[],rd:false};this.pc.set(id,c);c.au.autoplay=true;
+ make(id){const o=this.pc.get(id);if(o)this.drop(id);const pc=new RTCPeerConnection(WIFI.local()?{iceServers:[]}:ICE_),c={pc,tr:null,au:new Audio(),cand:[],rd:false};this.pc.set(id,c);c.au.autoplay=true;
   pc.onicecandidate=e=>{if(e.candidate)NET.to(id,['v',{c:e.candidate.toJSON()}])};pc.ontrack=e=>{c.rc=e.receiver;c.au.srcObject=e.streams[0]||new MediaStream([e.track]);this.vol();c.au.play().catch(()=>addEventListener('pointerdown',()=>c.au.play().catch(()=>{}),{once:true}))};
   pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'&&this.pc.get(id)===c){this.drop(id);if(NET.id<id)setTimeout(()=>{if(NET.peers.has(id)&&!this.pc.has(id)&&(this.on||NET.peers.get(id).mic))this.offer(id)},1500)}};return c},
  async offer(id){const o=this.pc.get(id);if(o&&/new|connecting|connected/.test(o.pc.connectionState))return;const c=this.make(id);c.tr=c.pc.addTransceiver('audio',{direction:'sendrecv'});this.track();try{await c.pc.setLocalDescription(await c.pc.createOffer());NET.to(id,['v',{o:c.pc.localDescription.sdp}])}catch(e){console.warn('voice',e.message)}},

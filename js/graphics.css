@@ -1,0 +1,26 @@
+#graphicsControls{grid-column:1/-1;width:100%;min-width:0}
+#graphicsControls .gfxCaption{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#graphicsControls .gfxCaption h3{padding:0;margin:0;border:none}
+#gfxSize{color:#b0c5c8;font:14px "Share Tech Mono",monospace}
+#graphicsControls .gfxPresets{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-bottom:12px}
+#graphicsControls .gfxPresets button{background:#c5dbe317;border:1px solid #bdcbcf52;color:#f1f6f6;padding:7px 5px;cursor:pointer;font:600 21px "Sofia Sans Extra Condensed","Arial Narrow",sans-serif}
+#graphicsControls .gfxPresets button:hover{background:#d0e9ee30}
+#graphicsControls .gfxPresets button[aria-pressed=true]{background:#ffd21f;color:#111719;border-color:#ffd21f}
+.gfxGrid{display:grid;grid-template-columns:42% 1fr;align-items:center;gap:8px 14px;font-size:20px}
+.gfxGrid>div,.gfxLighting label{display:flex;align-items:center;gap:10px}
+#graphicsControls select{width:min(100%,290px);padding:4px 9px;border:1px solid #b7d2d852;border-radius:0;background:#1c2529;color:#eff4f1;font:inherit;cursor:pointer}
+#graphicsControls input[type=range]{width:min(75%,236px);accent-color:#ffd21f}
+#graphicsControls input[type=checkbox]{width:17px;height:17px;accent-color:#ffd21f;margin:0;cursor:pointer}
+.gfxGrid label{cursor:pointer}
+.gfxGrid output{font-variant-numeric:tabular-nums;color:#ffd21f}
+.gfxLighting{flex-wrap:wrap}
+#graphicsControls .gfxLighting{gap:7px 24px}
+@media(max-height:770px){.gfxGrid{gap:6px 12px;font-size:19px}#graphicsControls .gfxPresets button{font-size:19px;padding:6px}}
+#graphicsControls .gfxCaption h3{font-size:22px;font-weight:650;color:var(--gold)}
+#graphicsControls .gfxGrid{grid-template-columns:var(--label-width) 1fr;column-gap:16px}
+#graphicsControls .gfxGrid>div:has(output){display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:16px}
+#graphicsControls .gfxGrid input[type=range]{width:100%}
+#graphicsControls .gfxGrid output{text-align:right;font-weight:650;color:#fff}
+#graphicsControls .gfxGrid select{width:calc(100% - 92px)}
+#graphicsControls .gfxPresets button{white-space:nowrap}
+@media(max-height:720px){#graphicsControls .gfxGrid{row-gap:5px}#graphicsControls .gfxPresets{margin-bottom:8px}}

@@ -1,0 +1,306 @@
+/* Интерфейс матча, координаты в единицах 2095×1180. */
+#hud {
+  font-family:"Share Tech Mono","SF Mono",Menlo,monospace;
+  color:#f6f9fa;
+  text-shadow:0 1.3px 1.7px #02090ce0,0 0 4px #041017da,0 0 1px #01070a;
+  font-variant-numeric:tabular-nums;
+  --extra:0px;
+}
+#timers,#retWrap,#plateMeter,#weaponHud,#ammoHud {left:0;top:0;width:0;height:0}
+#timers>*,#plateMeter>*,#retWrap>*,#weaponHud>*,#ammoHud>* {position:absolute}
+#ch,#hm,#dirs,#hint,#tip,#xp,#mode,#big,#picks,#medal,#hkT,#alt,#feed {margin-top:calc(var(--extra) / 2)}
+.hudBottom,#playerShade,#bars,#weaponHud,#inventoryRule,#plateMeter,#inv,#car {margin-top:var(--extra)}
+#retWrap,#dep,#airMap,#jumpChoice {margin-top:calc(var(--extra) * .75)}
+
+/* Тактическая карта и таймеры. */
+#mw {
+  left:25px;top:49px;width:328px;height:314px;
+  background:linear-gradient(125deg,#42434bb3,#0b0b10a6 54%,#57535b9c);box-shadow:none;transform:none;padding:7px;
+  clip-path:polygon(0 0,100% 4%,100% 100%,0 98%);
+}
+#map {width:314px;height:300px;clip-path:polygon(0 0,100% 4%,100% 100%,0 98%)}
+#mw::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,#faf8ff3b 1px,transparent 1px calc(100% - 1px),#faf8ff40 calc(100% - 1px))
+}
+#fmap {height:min(86vh,92vw);border:2px solid #e8f4ff73}
+#timers::before,#timers::after {
+  content:"";position:absolute;top:374px;left:48px;width:130px;height:25px;
+  background:linear-gradient(90deg,#0000,#0b0c12a1 26%,#0b0c126e 67%,#0000);z-index:-1
+}
+#timers::after{left:180px;width:142px}
+#timers .num {
+  top:371px!important;left:60px!important;width:30px;height:28px;
+  outline:1px solid #fffa;outline-offset:2px;
+  background:#11121666;border-width:1.5px;font-size:21px;
+}
+#timers .ic{background:#100f14b3;clip-path:polygon(25% 6%,75% 6%,100% 50%,75% 94%,25% 94%,0 50%)}
+#clk,#clk2 {letter-spacing:-.9px;transform:translateY(-50%) scaleX(.9)}
+#zn {display:none}
+#zn.mv,#zn.soon {display:flex;top:115px;font-size:20px;background:linear-gradient(90deg,#09101500,#09101588 25% 75%,#09101500);padding:3px 42px}
+[data-m=ctf] #zn {display:none}
+#scoreHud {right:34px;top:50px;display:flex;gap:0;align-items:flex-end;transform:rotate(-1deg)}
+#scoreHud span {display:flex;flex-direction:column;width:54px;align-items:center;gap:3px}
+#scoreHud [hidden] {display:none}
+#scoreHud .lost svg {animation:playerLost 1.1s ease-out}
+@keyframes playerLost {0%,48%{fill:#ff2145}100%{fill:#fff}}
+#scoreHud::before {
+  content:"";position:absolute;inset:-18px -52px -15px -38px;z-index:-1;
+  background:radial-gradient(ellipse at 56% 47%,#1318204a,#10151d1f 49%,transparent 72%)
+}
+#scoreHud svg {width:24px;height:24px;filter:drop-shadow(0 1px 1.6px #020509d4) drop-shadow(0 0 4px #101b26b3)}
+#scoreHud .lost b {animation:lostCount 1s ease-out}
+@keyframes lostCount {0%,25%{color:#ff254b;text-shadow:0 0 15px #ff4367,0 1px 3px black}}
+#scoreHud #killsBox {position:relative}
+#scoreHud #killsBox svg+svg {position:absolute;top:-3px;opacity:0;filter:drop-shadow(0 0 6px #2c98ff) drop-shadow(0 1px 2px #041325)}
+#scoreHud #killsBox.earned svg:first-child {animation:killSkull 1.1s both}
+#scoreHud #killsBox.earned svg+svg {animation:killArrow 1.1s both}
+#scoreHud #killsBox.earned b {animation:killCount 1.1s}
+@keyframes killSkull {0%,75%{opacity:0}100%{opacity:1}}
+@keyframes killArrow {0%{opacity:0;transform:translateY(5px)}12%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}
+@keyframes killCount {0%,56%{color:#73ddff;text-shadow:0 0 12px #2e93ff,0 1px 2px black}}
+#scoreHud b {font-size:23px;font-weight:400;letter-spacing:-1.25px;line-height:1.04;transform:scaleX(.91)}
+#scoreHud #phaseBox svg {width:27px;height:27px}
+#scoreHud #killsBox svg {width:25px;height:25px}
+#scoreHud #killsBox svg circle {display:none}
+#scoreHud #killsBox svg:first-child path {transform:scale(1.3);transform-origin:center}
+#scoreHud #killsBox b {text-shadow:0 0 8px #13151d,0 0 3px #0009}
+
+/* Компас и небольшая строка координат. */
+#compIndex {left:0;top:0}
+#compIndex::before {
+  content:"";position:absolute;left:-435px;top:-16px;width:870px;height:107px;z-index:-1;
+  background:radial-gradient(ellipse,#10171e35 0%,#10171e20 46%,transparent 72%)
+}
+#comp {filter:drop-shadow(0 1px 1px #00102277)}
+#hdg::before {content:"";position:absolute;inset:0 -7px;background:linear-gradient(90deg,#10101714,#10101754,#10101714);z-index:-1}
+#headCode,#eastCode,#westCode {position:absolute;white-space:nowrap;font-size:8px;letter-spacing:.1px;opacity:.69}
+#headCode {top:99px;left:0;transform:translateX(-50%)}
+#westCode {top:40px;right:385px}
+#eastCode {top:40px;left:385px}
+#westCode::before,#eastCode::before{content:"◁";font-size:10px;position:absolute;top:-14px;right:1px}
+#eastCode::before{content:"▷";left:1px}
+#loc,#locBg {opacity:.97}
+#loc {letter-spacing:.05px;transform:translateY(-50%) scaleX(.86)}
+#locBg {width:267px!important}
+#hud:not([data-stage=ground]) :is(#loc,#locBg) {display:none}
+
+/* Перед прыжком и в свободном падении. */
+#jumpChoice,#airMap {left:0;transform:translateX(-50%);white-space:nowrap;text-align:center;display:none}
+#jumpChoice {top:905px}
+#jumpChoice b {
+  display:block;width:520px;font:600 26px/37px "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;
+  letter-spacing:.5px;background:linear-gradient(90deg,#0d0d1200,#101015cb 13% 87%,#0d0d1200);
+  border-block:1px solid #ffffff14
+}
+#jumpChoice span,#airMap {font-size:20px;color:#e7edef}
+#jumpChoice span {display:block;margin-top:14px}
+#jumpChoice .key,#airMap .key {margin:0 5px 0 10px}
+#hud[data-stage=plane] #jumpChoice,#hud[data-stage=air] #airMap {display:block}
+#hud[data-stage=plane] :is(#weaponHud,#plateMeter,#timers,#inv,#retWrap,#inventoryRule),
+#hud[data-stage=air] #inventoryRule,
+#hud.earlyFall :is(#weaponHud,#retWrap) {display:none}
+#airKit {top:130px;right:36px;width:364px;opacity:0;transform:translateX(420px) rotate(-1.5deg);transition:.42s ease}
+#hud.earlyFall #airKit {opacity:.88;transform:translateX(0) rotate(-1.5deg)}
+#airKit div {position:relative;height:151px;background:linear-gradient(100deg,#17212b37,#15233030);border:1px solid #e6f0fc29;margin-bottom:5px;text-shadow:0 1px 3px #27363f66}
+#airKit div>*{position:absolute}
+#airKit b,#airKit span {left:9px;top:10px;font-size:21px;font-weight:400;letter-spacing:-.3px}
+#airKit i {right:17px;top:11px;font-size:18px;letter-spacing:-2px;opacity:.8}
+#airKit small {left:9px;bottom:34px;opacity:.64;font-size:17px}
+#airKit span {top:auto;bottom:8px}
+#airKit em {right:12px;bottom:10px;font:normal 19px "Share Tech Mono",monospace}
+#airKit img,#airKit svg {left:50%;top:50%;width:105px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 2px #1713159c)}
+#airKit svg {width:151px}
+#alt {left:429px;top:299px;width:13px;height:533px;border:2px solid #e7ecedac;background:#13181a99;box-shadow:0 1px 4px #02090bbf}
+#alt::before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(#fff9 0px 1px,#0000 1px 10px);left:4px;z-index:1}
+#alt::after {content:"";position:absolute;inset:76% 0 0;background:linear-gradient(90deg,#a42308,#ff541b);z-index:2}
+#altb {top:auto;bottom:0;background:linear-gradient(90deg,#c8f7ff,#e0f7ee);width:100%}
+#altLabel,#altk {position:absolute;right:20px;font-size:19px;transform-origin:100% 50%;transform:scaleX(.86)}
+#altLabel {top:-5px}
+#altk {bottom:-1px}
+#altm {left:15px;margin-bottom:-9px;font-size:18px;gap:5px}
+#altm u {background:none;width:0;height:0;border:5px solid transparent;border-right:8px solid #fff;filter:drop-shadow(0 1px 1px #0009)}
+#altv {opacity:.72;font-size:15px}
+#dep {top:868px;padding:0 65px;font-size:25px;height:37px;letter-spacing:.2px;background:linear-gradient(90deg,#0000,#4d20176e 19% 81%,#0000)}
+#dep::before {font-size:16px}
+#airMap {top:908px;font-size:18px;color:#eef2e9de}
+
+/* Блок игрока, пластины и броня. */
+#playerShade {left:41px;top:1003px;width:417px;height:117px;background:linear-gradient(90deg,#0e101669,#10141d42 45%,transparent 92%);z-index:-1}
+#bars {transform:rotate(-1.8deg);filter:drop-shadow(0 1px 1px #090914bd)}
+#bars .ab u,#bars .hb {border-radius:1px;overflow:hidden}
+#bars .ab s {background:linear-gradient(#d0ffff,#72dde7 80%);border-radius:1px}
+#gL .num.s {background:#13161e6b;box-shadow:0 1px 3px #061010a8}
+#gL #me {font-weight:500;line-height:1.38;letter-spacing:-.35px}
+#gL #uid {background:linear-gradient(90deg,#080a1070,#080a1099);padding-inline:2px}
+.ab s {background:#8df4fa;box-shadow:0 0 3px #27bac1a6}
+.ab u {height:4px;background:#090b0d99}
+.hb {height:4px}
+.ab {margin-bottom:3px}
+#me {font:500 17px/1.23 system-ui,sans-serif;max-width:178px;overflow:hidden;text-overflow:ellipsis}
+#cash,#cash2 {letter-spacing:-.7px;color:#cafda3!important}
+#uid {text-shadow:1px 1px 3px #010102,-1px -1px 3px #010102;transform:translateY(-50%) scaleX(.77)}
+#plateN {color:#191d1f;text-shadow:none;line-height:1}
+#plateN:not(:empty)::after {
+  content:"";position:absolute;z-index:-1;inset:-4px -6px;background:#edf0ee;
+  clip-path:polygon(0 22%,22% 0,78% 0,100% 22%,100% 100%,0 100%)
+}
+#hud.armorLow #plateN::before {
+  content:"";position:absolute;background:linear-gradient(#90edef00,#bbfcfd96 70%,#ecffff);
+  inset:-68px -9px -6px;box-shadow:0 10px 18px #50cbda55;z-index:-1
+}
+#hud.armorLow [data-k="KeyX"] {box-shadow:0 0 12px #7ffffd}
+#gL [data-k=KeyX],#hint .key {height:23px;min-width:23px;border-radius:24px;font-size:17px}
+#plateMeter svg {filter:drop-shadow(0 0 6px #92dedb93) drop-shadow(0 1px 3px #000)}
+#pl {text-shadow:0 0 9px #9dfaffb3,0 1px 3px #000c}
+#inv {top:1107px;font-size:20px;gap:12px}
+#inventoryRule {height:1px;left:-220px;top:1133px;width:440px;background:linear-gradient(90deg,#fff1,#fffa 25% 75%,#fff1)}
+#hud.armoring #inventoryRule {background:linear-gradient(90deg,#fff2,#f88278,#fff1)}
+#hud.inCar :is(#inventoryRule,#inv) {display:none}
+
+/* Оружие и боезапас. */
+#ret svg {background:#191b221a;border:1.4px solid #ffffff63;border-radius:50%;padding:3px;width:100%;height:100%}
+#ret svg circle {stroke:#ffffffae;stroke-width:1.6}
+#weaponHud::before {
+  content:"";position:absolute;right:16px;top:963px;width:565px;height:203px;z-index:-1;
+  background:radial-gradient(ellipse at 61% 50%,#0c101944 0%,#0d14202a 55%,transparent 74%)
+}
+#slotBar {
+  top:1022px;right:206px;width:144px;height:58px;
+  background:radial-gradient(ellipse at bottom right,#7dabe8a8,transparent 70%),linear-gradient(90deg,transparent,#19273d40);
+  border-bottom:1px solid #a0c8ef44;
+}
+#weaponHud[data-gun=pistol] #slotBar {filter:grayscale(1);opacity:.54}
+#slotMods {display:flex;gap:2px;top:1020px;right:238px}
+#slotMods i {width:7px;height:6px;border:1px solid #fffa;background:#0005}
+#weaponHud {--rare:#70a7ff}
+#weaponHud[data-grade=UNCOMMON] {--rare:#a2dc83}
+#weaponHud[data-grade=EPIC] {--rare:#db95fa}
+#weaponHud[data-gun=smg] #slotMods i:nth-child(-n+3){background:var(--rare);border-color:var(--rare)}
+#weaponHud[data-gun=smg] #slotBar {background:radial-gradient(ellipse at bottom right,color-mix(in srgb,var(--rare) 58%,transparent),transparent 69%),linear-gradient(90deg,transparent,#19273d40)}
+#slotMods::before {content:"";border:1px solid #fffb;width:8px;height:8px;border-radius:50%;margin:-2px 4px 0 0}
+#slotRank {right:325px;top:1052px;width:18px;height:18px;color:#accaff}
+#slotRank svg {width:100%;height:100%}
+#weaponHud[data-gun=smg] #slotRank {color:var(--rare)}
+#weaponHud[data-gun=pistol] #slotRank {color:#e0e0e16e}
+#weaponHud[data-gun=knife] #slotBar {visibility:visible;right:56px;top:1018px;height:35px;width:74px;background:linear-gradient(115deg,transparent,#e3e8ee50);border-color:#f9fcffaa}
+#weaponHud #wi1,#weaponHud #wi2 {filter:drop-shadow(0 1px 2px #0a0b11cc) drop-shadow(0 0 5px #dceaff4d)}
+#weaponHud .ic svg,#plateMeter .ic svg {overflow:visible}
+#mag {font-family:"Share Tech Mono",Menlo,monospace;letter-spacing:-2px;transform:translateY(-50%) scaleX(.97)}
+#mag.low {color:#f7375d;text-shadow:0 0 8px #ec284ca6,0 1px 2px #250519}
+#res {letter-spacing:-.6px;opacity:.96}
+#sec,#gn {letter-spacing:-.1px}
+#weaponHud[data-gun=knife] :is(#slotMods,#slotRank,#ammoHud),#hud.armoring #ammoHud {visibility:hidden}
+#weaponHud[data-gun=knife] #wi3 {top:1054px!important}
+#weaponHud[data-gun=knife] #sec {top:1062px!important}
+#hint {top:701px;font-size:21px;letter-spacing:-.1px}
+#hint:not(:empty)::before,#tip:not(:empty)::before {
+  content:"";position:absolute;inset:-3px -29px;z-index:-1;
+  background:linear-gradient(90deg,transparent,#080f1478 16%,#080f1478 84%,transparent)
+}
+#hint .key {box-shadow:0 1px 3px #071013a8}
+#tip:not(:empty)~#hint {margin-top:calc(var(--extra) / 2 + 41px)}
+#tip:not(:empty)~#hint.usePlate {margin-top:calc(var(--extra) / 2)}
+#hint.usePlate {top:759px;font-size:19px;opacity:.85;gap:8px;transform:translateX(-50%) scaleX(.86)}
+#act {font-size:clamp(12px,1.55vh,20px)}
+#act small {font-size:clamp(10px,1.48vh,18px)}
+#act .key {font-size:clamp(11px,1.32vh,17px)}
+
+/* Награды и лента боя. */
+#feed {font-size:20px;border-left:3.5px solid #ece084;letter-spacing:-.53px;padding:4px 0 2px 8px}
+#feed div {
+  position:relative;gap:13px;height:27px;
+  animation:fd .16s both,feedFade .5s 6s forwards
+}
+#feed div::before {
+  content:"";position:absolute;inset:0 -34px 0 -7px;z-index:-1;
+  background:linear-gradient(90deg,#0a0f1561 0%,#0d101a55 70%,transparent)
+}
+#feed .w {display:flex;align-items:center;justify-content:center;min-width:28px}
+#feed .w img {height:22px;width:52px;object-fit:contain}
+#feed .w img.sidearm {width:34px;height:18px;margin-inline:9px}
+#feed .w svg {filter:drop-shadow(0 1px 2px #040711bf);margin-top:0}
+#feed .w.hs,#feed .w.downed {margin-right:-6px}
+#feed .w.downed svg {height:14px}
+#feed s {color:#f23855;text-shadow:0 0 2px #14020b,0 1px 2px #14020b,0 0 5px #180313b8}
+#feed b.self {color:#f5e996}
+#feed s.self {color:#ffb1aa}
+#feed b,#feed s {overflow:hidden;text-overflow:ellipsis;max-width:185px}
+@keyframes feedFade {to{opacity:0;transform:translateX(-6px)}}
+#bans {width:404px;top:146px}
+.bn {
+  isolation:isolate;
+  background:linear-gradient(90deg,#1115096b,#0e100cd6 36%,#080e0cd9 80%,#0a100f6a);
+  box-shadow:inset 0 1px #fff32b45,inset 0 -1px #ffffff0a
+}
+.bn::before {border-color:#f5e635;filter:drop-shadow(0 0 4px #ffdc1370)}
+.bn .ph {background-position:center;mask:linear-gradient(90deg,transparent 6%,#000 74%);opacity:.83}
+.bn .ib svg {display:block;width:100%;height:100%;filter:drop-shadow(0 0 6px #ffffff73) drop-shadow(0 2px 2px #050704b8)}
+.bn b,.bn span {font-size:24px;letter-spacing:.1px;max-width:341px;overflow:hidden;text-overflow:ellipsis}
+.bn span {top:38px}
+.bn b {top:14px;color:#ffef41;text-shadow:0 1px 3px #020403,0 0 8px #edc7005e}
+.bn em {background:linear-gradient(90deg,transparent,#f8f34973 36%,#ffffbda3 62%,#fcf136bd 92%,transparent);animation:cardSweep .4s ease-out both}
+@keyframes cardSweep {from{transform:translateX(-100%)}to{transform:translateX(106%)}}
+#picks {top:735px;left:136px}
+.pk {height:32px;margin-bottom:14px}
+.pk .d {width:26px;height:26px}
+.pk span {
+  font:500 24px/28px "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;
+  letter-spacing:.15px;height:30px;margin-left:-3px;padding:0 53px 0 19px;gap:18px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 66%,#222328),color-mix(in srgb,var(--c) 27%,#1110159c) 55%,transparent);
+  border-block:1px solid #ffffff26
+}
+.pk span i {display:flex;justify-content:center;align-items:center;width:30px}
+.pk span b {font:800 28px/29px "Sofia Sans Extra Condensed",sans-serif}
+.pk span img {height:22px;width:52px;object-fit:contain}
+#xp {gap:53px;left:30px;align-items:flex-start}
+#xp b {
+  width:130px;text-align:right;transform-origin:right center;
+  color:#a4fffb;text-shadow:0 0 17px #29ffff,0 0 8px #08bfcceb,0 1px 2px #020710
+}
+#xp em {color:#99fffb;letter-spacing:-1.7px}
+#xp u {font-size:22px;line-height:26px;color:#f1f6f7}
+#xp u.info {color:#a0f5ed}
+#xp span {margin-top:1px}
+#xp b::before {
+  content:"";position:absolute;inset:-4px -22px 0 14px;z-index:-1;
+  background:radial-gradient(ellipse,#003c45ac,transparent 73%)
+}
+#medal .ul {height:9px;background:linear-gradient(90deg,#e1e5e061,#dfdfd87d 88%,#eeeee833)}
+#medal b {font-size:22px;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+#medal img {box-shadow:0 -1px 0 #ffe76e87,0 2px 6px #06070878}
+#medal .ch {font-size:21px;background:linear-gradient(90deg,#df1836,#be14399c 61%,#d0132800);box-shadow:none;padding-right:68px}
+#medal .glow {animation-duration:2s}
+#medal.compact.go {animation-duration:1.22s}
+/* Вторая награда возникает после жетона в той же области кадра. */
+#big.streak {
+  top:831px;padding:0 20px;font-size:39px;line-height:54px;letter-spacing:-.35px;color:#a2fffa;
+  background:linear-gradient(90deg,#09141b14,#08151ca6 15% 85%,#09141b14);
+  text-shadow:0 0 13px #2de5e898,0 2px 3px #02101b
+}
+#big.streak::before,#big.streak::after {
+  content:"";position:absolute;inset:0 auto 0 0;width:11px;
+  border:solid #cafaffd9;border-width:1.5px 0 1.5px 2px;
+  filter:drop-shadow(0 0 5px #53f8fb88)
+}
+#big.streak::after {inset:0 0 0 auto;transform:scaleX(-1)}
+#big.streak.go {animation:streakAward 1.94s 1.17s both}
+@keyframes streakAward {
+  0% {opacity:0;letter-spacing:.28em}
+  8% {opacity:1;letter-spacing:-.35px}
+  10% {opacity:.47}
+  15%,76% {opacity:1}
+  100% {opacity:0}
+}
+#stance{left:43px;bottom:202px;width:161px;height:42px;align-items:center;gap:12px;
+ background:linear-gradient(90deg,#071114a8,#07111473 58%,transparent);
+ padding:0 8px;color:#ebf2ed;font:22px/1 "Share Tech Mono",monospace;letter-spacing:.5px}
+#stance:not([hidden]){display:flex}
+#stance[hidden]{display:none}
+#stance>svg{width:45px;height:24px;flex:none;filter:drop-shadow(0 1px 2px #000)}
+#stance>span{white-space:nowrap}
+#stance>i{display:none}
+#stance.holding>i{display:block;position:absolute;width:100%;height:3px;bottom:0;left:0;background:#ffffff4a}
+#stance.holding>i:before{content:"";display:block;height:3px;background:#f8cd54;transform-origin:left;transform:scaleX(var(--held))}
+
+#weaponHud[data-grade=LEGENDARY] {--rare:#fac064}
