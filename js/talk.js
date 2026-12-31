@@ -3,9 +3,40 @@
 const TALK={on:false,busy:false,mic:null,pc:new Map(),lv:0,an:null,note:'',
  say(t){this.note=t;const e=$('nTm');if(e)e.textContent=t;if(t&&G.state==='play')toastMsg(t)},
  async set(v){if(this.busy||v===this.on)return;if(v){if(!NET.on){this.say('Голосовой чат работает, когда ты в комнате с друзьями');return}
-   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){this.say('На этом адресе браузер блокирует микрофон. Для голосового чата открой комнату в приложении.');return}
-   this.busy=true;this.ui();let m=null;try{m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}catch(e){this.busy=false;this.say(e.name==='NotAllowedError'?'Браузер не пустил к микрофону. Разреши его в настройках сайта':'Микрофон не найден');this.ui();return}
-   this.busy=false;if(!NET.on){m.getTracks().forEach(t=>t.stop());this.ui();return}this.mic=m;this.on=true;m.getAudioTracks()[0].onended=()=>this.set(false);if(AC){try{const s=AC.createMediaStreamSource(m);this.an=AC.createAnalyser();this.an.fftSize=512;s.connect(this.an);this.src=s}catch{}}
+   const native=!!window.tvLan,macStatus=window.tvLan?.microphone;
+   if(!navigator.mediaDevices?.getUserMedia){
+    this.say(native?'Не удалось запустить микрофон. Перезапусти игру.':
+     'Браузер не даёт доступ к микрофону по этому адресу. Открой игру по HTTPS или в приложении.');
+    return
+   }
+   const room=NET.room,id=NET.id;
+   const current=()=>NET.on&&room===NET.room&&id===NET.id;
+   this.busy=true;this.say('');this.ui();
+   let m,permission;
+   try{
+    if(macStatus){
+     permission=await macStatus(true);
+     if(!current())return;
+     if(['denied','restricted'].includes(permission))throw new DOMException('macOS','NotAllowedError')
+    }
+    m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
+   }catch(e){
+    if(!current())return;
+    if(e.name==='NotAllowedError'&&macStatus)permission=await macStatus(false).catch(()=>permission);
+    if(!current())return;
+    let message;
+    if(permission==='restricted')message='Доступ к микрофону ограничен на этом Mac.';
+    else if(permission==='denied')message='Включи «Точка высадки» в системных настройках macOS → Конфиденциальность и безопасность → Микрофон. Затем закрой игру через ⌘Q и открой снова.';
+    else if(e.name==='NotAllowedError')message=native?
+      'Приложение не получило доступ к микрофону. Закрой игру через ⌘Q и открой снова.':
+      'Разреши доступ к микрофону в настройках этого сайта и попробуй снова.';
+    else if(e.name==='NotFoundError')message='Микрофон не найден. Проверь подключение и устройство ввода.';
+    else if(e.name==='NotReadableError')message='Не удалось открыть микрофон. Проверь устройство ввода и закрой приложения, которые могут его занимать.';
+    else message='Не удалось включить микрофон ('+e.name+'). Попробуй снова.';
+    this.say(message);return
+   }finally{this.busy=false;this.ui()}
+   if(!current()){m.getTracks().forEach(t=>t.stop());return}
+   this.mic=m;this.on=true;m.getAudioTracks()[0].onended=()=>this.set(false);if(AC){try{const s=AC.createMediaStreamSource(m);this.an=AC.createAnalyser();this.an.fftSize=512;s.connect(this.an);this.src=s}catch{}}
    for(const p of NET.list())this.join(p.id);this.say('')}
   else{this.on=false;if(this.mic)this.mic.getTracks().forEach(t=>{t.onended=null;t.stop()});this.mic=null;if(this.src)this.src.disconnect();this.src=this.an=null;this.lv=0;this.say('')}
   this.track();NET.all(['v',{m:this.on?1:0}]);if(G.state==='play')msg(this.on?'VOICE CHAT ON':'VOICE CHAT OFF',2);this.ui()},
@@ -30,5 +61,5 @@ const TALK={on:false,busy:false,mic:null,pc:new Map(),lv:0,an:null,note:'',
   const row=(n,on,lv)=>{const d=document.createElement('div');d.className=(on?'':'off')+(lv?' lv':'');d.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.2a2.6 2.6 0 0 0-2.6 2.6v5a2.6 2.6 0 0 0 5.2 0v-5A2.6 2.6 0 0 0 10 2.2ZM5 9.6a5 5 0 0 0 10 0M10 14.6v3M7 17.6h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';const b=document.createElement('b');b.textContent=n;d.append(b);return d};
   h.replaceChildren(row(this.on?'MIC ON':'MIC OFF · '+keyName('KeyB'),this.on,this.lv),...NET.list().filter(p=>p.mic).map(p=>row(p.name,1,p.lv)));
   for(const l of document.querySelectorAll('#nList li')){const p=NET.peers.get(+l.dataset.i),me=+l.dataset.i===NET.id;const e=l.querySelector('i');if(e)e.textContent=me?(this.on?(this.lv?' · говорит':' · микрофон включён'):''):p&&p.mic?(p.lv?' · говорит':' · микрофон включён'):''}},
- ui(){this.key='';const b=$('nTalk');if(b){b.textContent=this.busy?'Жду разрешения браузера…':this.on?'Выключить микрофон':'Включить голосовой чат';b.setAttribute('aria-pressed',this.on)}this.hud()}};
+ ui(){this.key='';const b=$('nTalk');if(b){b.textContent=this.busy?'Подключаю микрофон…':this.on?'Выключить микрофон':'Включить голосовой чат';b.setAttribute('aria-pressed',this.on)}this.hud()}};
 setInterval(()=>TALK.poll(),130);

@@ -29,14 +29,12 @@ function makeSfx(SR){
   // удар телом о тело, хруст дерева и кости, тяжёлый взмах
   S.thud=vary(4,v=>{const b=buf(.5);tone(b,0,1.9,.055,150*v,44,34);tone(b,.004,.8,.03,310*v,120,60);nz(b,0,1.5,.022,'lp',520*v);nz(b,0,.8,.007,'bp',1700*v,.8);nz(b,.03,.5,.06,'lp',260,.7,.01);return fin(b,1.7)});
   S.crack=vary(4,v=>{const b=buf(.5);for(let i=0;i<9;i++){const t=i?Math.pow(Math.abs(rnd()),1.6)*.16:0;nz(b,t,(i?.7:1.4)*(.4+Math.abs(rnd())),.004+.008*Math.abs(rnd()),'bp',(700+Math.abs(rnd())*2600)*v,1.6);if(i<4)tone(b,t,.5,.012,(240+Math.abs(rnd())*500)*v,120)}nz(b,0,.7,.04,'lp',700);return fin(b,1.5,.85)});
-  S.swing=vary(3,v=>{const b=buf(.42);let y1=0,y2=0;add(b,0,.42,t=>{const e=Math.exp(-Math.pow((t-.13)/.055,2)),f=(260+900*e)*v,w=2*Math.PI*f/SR,n=rnd();y1+=(n-y1)*w;y2+=(y1-y2)*w;return y2*e*4});return fin(b,1.2,.7)});
   S.dry=[(()=>{const b=buf(.08);clk(b,0,.6,2100,.01);return fin(b,1,.5)})()];
   S.magout=[(()=>{const b=buf(.3);clk(b,0,.8,1500,.012);nz(b,.03,.35,.05,'bp',2400,.8,.02);clk(b,.1,.5,900,.02);return fin(b,1,.7)})()];
   S.magin=[(()=>{const b=buf(.3);nz(b,0,.3,.03,'bp',1900,.8,.02);clk(b,.06,1.1,1100,.016);tone(b,.06,.8,.03,210,120);clk(b,.085,.6,2600,.012);return fin(b,1.2,.8)})()];
   S.boltpull=[(()=>{const b=buf(.3);nz(b,0,.4,.04,'bp',3000,1,.03);clk(b,.09,.8,1700,.014);return fin(b,1,.7)})()];
   S.boltgo=[(()=>{const b=buf(.3);clk(b,0,1.2,1250,.02);tone(b,0,.7,.025,260,140);clk(b,.02,.6,3100,.018);return fin(b,1.3,.85)})()];
   S.foley=vary(3,v=>{const b=buf(.3);nz(b,0,.8,.05,'bp',1100*v,.6,.05);nz(b,.07,.5,.04,'bp',2300*v,.8,.03);return fin(b,1,.35)});
-  S.shell=vary(5,v=>{const b=buf(.5);let t=0,a=.6;for(let i=0;i<4;i++){[3900,5650,7800].forEach((f,j)=>tone(b,t,a/(j+1),.03,f*v*(1+i*.01)));t+=.1/(1+i*.6);a*=.5}return fin(b,1,.4)});
   const step=(lo,hi,grit,cr)=>vary(6,v=>{const b=buf(.26);tone(b,0,.7,.025,lo*v,lo*.55);nz(b,0,.8,.03,'lp',hi*v,.7,.004);
     for(let i=0;i<cr;i++)nz(b,.01+Math.abs(rnd())*.09,grit*(.4+Math.abs(rnd())),.004,'bp',1800+Math.abs(rnd())*3500,.9);nz(b,.06,.3,.03,'lp',hi*1.6,.7,.02);return fin(b,1.1,.6)});
   S.step_dirt=step(95,480,.55,14);S.step_concrete=step(130,1100,.35,4);S.step_metal=vary(6,v=>{const b=buf(.4);clk(b,0,.35,310*v,.06);tone(b,0,.7,.05,150*v,110);nz(b,0,.5,.03,'bp',900,.8);return fin(b,1,.6)});
@@ -54,7 +52,6 @@ function makeSfx(SR){
   S.im_plaster=vary(4,v=>{const b=buf(.3);nz(b,0,1,.018,'bp',1300*v,.6);tone(b,0,.6,.02,210,110);for(let i=0;i<9;i++)nz(b,.03+Math.abs(rnd())*.16,.25,.004,'bp',2500+rnd()*900,1);return fin(b,1.2,.6)});
   S.im_dirt=vary(4,v=>{const b=buf(.25);nz(b,0,1.2,.03,'lp',700*v);nz(b,.02,.4,.05,'bp',2600,.6);return fin(b,1.2,.55)});
   S.im_wood=vary(4,v=>{const b=buf(.25);tone(b,0,1,.03,340*v,230);tone(b,0,.5,.02,790*v);nz(b,0,.9,.01,'bp',2100,.7);return fin(b,1.2,.65)});
-  S.im_metal=vary(5,v=>{const b=buf(.6);[620,1130,1890,2740,4100].forEach((f,i)=>tone(b,0,.6/(i+1),.09/(1+i*.35),f*v));nz(b,0,1,.006,'hp',2500);if(v>1)tone(b,.01,.3,.13,3600,1700,9);return fin(b,1.1,.6)});
   S.im_concrete=S.im_plaster;
   // стекло: удар, лавина осколков со своими резонансами, глухие крупные куски, хвост
   const shd=(b,t,a,f,dec)=>{[1,1.63,2.41,3.32].forEach((m,i)=>{if(f*m<SR*.46)tone(b,t,a*[.5,.34,.22,.12][i],dec/(1+i*.55),f*m*(1+rnd()*.012),undefined,30,.0004)});nz(b,t,a*.55,.0022,'hp',3800)};
@@ -65,7 +62,6 @@ function makeSfx(SR){
   S.gcrack=vary(5,v=>{const b=buf(.42);nz(b,0,1.8,.0035,'hp',2400);nz(b,.0008,1.2,.013,'bp',3300*v,.7);tone(b,0,.4,.012,620*v,300);for(let i=0;i<26;i++){const t=Math.pow(Math.abs(rnd()),1.5)*.17;shd(b,t,.26*(1-t*4),(2600+Math.abs(rnd())*5200)*v,.006+Math.abs(rnd())*.014)}return fin(b,1.15,.85)});
   S.tink=vary(9,v=>{const b=buf(.42);let t=0,a=.9;const f=(2300+Math.abs(rnd())*3900)*v;for(let i=0;i<3;i++){shd(b,t,a,f*(1+rnd()*.03),.022+Math.abs(rnd())*.03);t+=(.05+Math.abs(rnd())*.05)/(1+i);a*=.42}return fin(b,1,.6)});
   S.rclick=vary(3,v=>{const b=buf(.11);clk(b,0,.5,1500*v,.006);const F=bq('bp',1900*v,.9);add(b,.004,.075,t=>F(rnd())*1.1*(t<.07?1:0)*Math.exp(-t/.09));return fin(b,1.4,.7)});
-  S.whiz=vary(4,v=>{const b=buf(.22);const F=bq('bp',2600*v,2.5);add(b,0,.22,t=>F(rnd())*Math.exp(-(((t-.06)/.035)**2)));nz(b,.055,.9,.004,'hp',3000);return fin(b,1.2,.6)});
   S.door=[(()=>{const b=buf(.9);clk(b,0,.8,700,.02);let p=0;add(b,.06,.7,t=>{p+=(150+90*Math.sin(t*9)+60*rnd())/SR;return((p%1)<.18?.35:-.06)*Math.sin(Math.PI*t/.7)});const F=bq('bp',780,1.4);for(let i=0;i<b.length;i++)b[i]=b[i]*.25+F(b[i])*1.6;return fin(b,1.2,.55)})()];
   S.bash=[(()=>{const b=buf(.7);tone(b,0,1.5,.07,150,55,20);nz(b,0,1.3,.04,'bp',620,.6);nz(b,.02,.6,.02,'bp',2400,.7);clk(b,.16,.6,800,.03);return fin(b,1.5,.9)})()];
   S.box=[(()=>{const b=buf(.9);clk(b,0,.9,1300,.02);clk(b,.09,.7,1700,.02);nz(b,.1,.5,.09,'bp',900,.7,.05);[784,1175,1568].forEach((f,i)=>tone(b,.2+i*.07,.3,.16,f));return fin(b,1.1,.7)})()];

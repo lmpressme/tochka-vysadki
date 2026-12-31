@@ -242,3 +242,25 @@
 @media(max-width:960px){
  #menu[data-p] #deck{--margin:3vw}
 }
+
+/* Полноэкранный режим в браузере */
+body>#fullScreen{position:fixed;right:5vw;top:5vh;z-index:99;display:inline-flex;align-items:center;gap:.45em;cursor:pointer;color:#cef0ff;
+ font:600 19px "Deck Roboto",sans-serif;padding:.7em 1em;border:1px solid #aed7ea70;background:#34536455}
+body>#fullScreen:hover{background:#416b85aa}
+body>#fullScreen svg{width:1.12em;height:1.12em}
+#deck .dBrand:has(#fullScreen){display:flex;align-items:center;gap:1.35em}
+#deck #fullScreen{
+ display:inline-flex;align-items:center;justify-content:center;gap:.59em;
+ padding:.48em .8em;font:520 max(.83em,12px)/1.2 var(--face);color:#b9d6e5;
+ background:#10243557;box-shadow:inset 0 0 0 1px #a5d8eb45;white-space:nowrap
+}
+#deck #fullScreen:hover,#deck #fullScreen:focus-visible{color:#e0f6ff;background-color:#4983a060;box-shadow:inset 0 0 0 1px #a3e5ffaa}
+#deck #fullScreen svg{color:#90d9f8;width:1.26em;height:1.26em}
+body:not(.paused):not(.end) #menu #btns #fullPause{display:none}
+#fullError{position:fixed;z-index:1000;bottom:9vh;left:50%;transform:translateX(-50%);max-width:90vw;
+ padding:.9em 1.4em;background:#111b24f5;color:#e3f6ff;font:500 15px/1.4 "Deck Roboto",sans-serif;pointer-events:none}
+@media (max-width:760px),(max-height:480px){
+ #deck #fullScreen span{display:none}
+ #deck #fullScreen{padding:.42em}
+ #deck .dBrand:has(#fullScreen){gap:.6em}
+}

@@ -92,6 +92,8 @@ const DECK=(()=>{
    <div class="location">${icon('keys')}<span><span id="dPlace"></span><em>${freightMark} · 2.4.2</em></span></div>
   </footer>`;
  menu.append(main);
+ const screenButton=$('fullScreen');
+ if(screenButton)main.querySelector('.dBrand').append(screenButton);
  for(let j=1;j<=2;j++)menu.style.setProperty('--world'+j,'url("'+PANORAMA['aerial'+j]+'")');
  menu.style.setProperty('--view','url("'+PANORAMA['base'+MAPID]+'")');
  const show=(name)=>{
