@@ -11,7 +11,7 @@ ev(k,d){
   const slot=W_.slots[W_.activeSlot];
   if(slot){
    d.gun=slot.id;d.n=slot.n;
-   if(this.host)addField(loot('smg',P.p.clone().add(V3(0,1.05,0)),slot.n,null,slot.id))
+   if(this.host&&P.gunOn!==false)addField(loot('smg',P.p.clone().add(V3(0,1.05,0)),slot.n,null,slot.id))
   }
  }
  this.all(['e',k,d])
@@ -40,9 +40,9 @@ sync(d){if(d.bn!=null)setBots(d.bn);if(MD.loot&&d.guns)for(const l of d.guns)rec
 appearance(){
  const phase=P.slide>0?1+Math.round(254*clamp(1-P.slide/(P.slideT||.88),0,1)):0;
  const glasses=SET.eyewear==='smoke'?1:SET.eyewear==='none'?2:0;
- return (SET.helmet===false?32768:0)|(phase<<16)|(SET.mask&&SET.maskColor==='olive'?1<<24:0)|(glasses<<25)
+ return (SET.helmet===false?32768:0)|(phase<<16)|(SET.mask&&SET.maskColor==='olive'?1<<24:0)|(glasses<<25)|WATCH.bits()
 },
-tick(dt){if(!this.on)return;this.tS-=dt;if(this.tS<=0){this.tS=.05;const gun=Math.max(0,primaryIds.indexOf(GUNS.smg.id)),fl=(P.cr||P.slide>0?1:0)|(P.mode==='chute'?2:0)|(P.mode==='fall'||P.mode==='drop'?4:0)|(!standing(P)?8:0)|(P.slide>0?16:0)|(W_.cur==='pistol'?32:0)|(P.prot>0?64:0)|(P.prone?512:0)|((gun&3)<<7)|((gun&4)<<8)|(SET.kit==='swat'?2048:4096)|(SET.operator==='maxim'?8192:0)|(SET.mask?16384:0)|this.appearance(),sp=Math.hypot(P.v.x,P.v.z);this.all(['s',[+P.p.x.toFixed(2),+P.p.y.toFixed(2),+P.p.z.toFixed(2),+P.yaw.toFixed(3),+P.pitch.toFixed(3),fl,+sp.toFixed(1),sp>.3?+Math.atan2(P.v.x,P.v.z).toFixed(2):0,P.sprint?0:1,...(P.car?[P.car.i,P.seat,...(P.seat?[]:carPack(P.car))]:[])]])}
+tick(dt){if(!this.on)return;this.tV=(this.tV||0)-dt;if(this.tV<=0){this.tV=.25;const h=Math.max(0,Math.ceil(P.hp)),a=Math.ceil(P.ar),v=h+','+a;if(v!==this.vS||++this.vN>7){this.vS=v;this.vN=0;this.ev('vit',{h,a})}}this.tS-=dt;if(this.tS<=0){this.tS=.05;const gun=Math.max(0,primaryIds.indexOf(GUNS.smg.id)),fl=(P.cr||P.slide>0?1:0)|(P.mode==='chute'?2:0)|(P.mode==='fall'||P.mode==='drop'?4:0)|(!standing(P)?8:0)|(P.slide>0?16:0)|(W_.cur==='pistol'?32:0)|(P.prot>0?64:0)|(P.prone?512:0)|((gun&3)<<7)|((gun&4)<<8)|(SET.kit==='swat'?2048:4096)|(SET.operator==='maxim'?8192:0)|(SET.mask?16384:0)|this.appearance(),sp=Math.hypot(P.v.x,P.v.z);this.all(['s',[+P.p.x.toFixed(2),+P.p.y.toFixed(2),+P.p.z.toFixed(2),+P.yaw.toFixed(3),+P.pitch.toFixed(3),fl,+sp.toFixed(1),sp>.3?+Math.atan2(P.v.x,P.v.z).toFixed(2):0,P.sprint?0:1,...(P.car?[P.car.i,P.seat,...(P.seat?[]:carPack(P.car))]:[])]])}
  if(this.host){this.tB-=dt;if(this.tB<=0){this.tB=.075;const L=[];for(const e of EN)if(e.on&&!e.net&&e.st!=='dead')L.push([e.id,+e.p.x.toFixed(2),+e.p.y.toFixed(2),+e.p.z.toFixed(2),+e.yaw.toFixed(2),e.st==='chute'?2:0,+e.spd.toFixed(1),+e.crouch.toFixed(1),+e.aimK.toFixed(1),+(e.aimP||0).toFixed(2),e.mv?+Math.atan2(e.mv.x,e.mv.z).toFixed(2):0,primaryIds.indexOf(e.primary)]);this.all(FIN.packet(['b',+G.time.toFixed(2),G.left,L]))}}},
 /* --- чужие бойцы --- */
 state(q,a){if(!this.live())return;q.s=a;if(a[5]&8){q.alive=MD===MODES.ctf?q.alive:false;return}q.alive=true;if(!q.e||!q.e.on||q.e.st==='dead'){q.net=q.id;const e=body(q);e.net=q.id;e.p.set(a[0],a[1],a[2]);e.gunOn=true;q.e=e}{const e=q.e,c=a.length>9?CARS[a[9]]:null;e.car=c||null;e.seat=a[10]||0;e.gunOn=!c;if(c&&a[10]===0){if(P.car===c&&P.seat===0){if(q.id<this.id)P.seat=1;else return}carRecv(c,a.slice(11))}}const kit=a[5]&2048?'swat':a[5]&4096?'mc':null;
@@ -78,12 +78,16 @@ event(q,k,d){if(!this.live())return;const v=a=>V3(...a);
   if(this.host&&MD.loot&&gunIdOk(d.gun)){
    setEnemyGun(e,d.gun);e.rounds=clamp(d.n|0,0,firearm(d.gun).mag+1)
   }
+  FIN.killed(e,d);
   const f=e.flag;MD.drop(e);die(e,d.k,v(d.p),V3(0,0,0));e.flag=f;onKill(actor(d.by),e,d.k);e.flag=0;return}
  if(k==='flag'){setFlag(d.t,d.s,actor(d.b),v(d.p));return}
  if(k==='score'){SC[1]=d.s[0];SC[2]=d.s[1];const w=d.t===P.team;bigMsg(w?'POINT: '+TN[d.t]:TN[d.t]+' SCORES');play(w?'elim':'down',{v:.8,rv:0});if(d.b===this.id)xp(500,'FLAG CAPTURE');return}
- if(k==='raise'){if(squad()&&P.mode==='dead'&&!G.done&&q.team===P.team){comeBack(P.p.clone(),60,0);toastMsg('REVIVED BY '+q.name)}return}
+ if(k==='vit'){q.hp=+d.h||0;q.ar=+d.a||0;return}
+ if(k==='rl'){if(q.e)q.e.rl=1;return}
+ if(k==='rv'){if(squad()&&P.mode==='dead'&&q.team===P.team)P.rvBy=d.t<0?null:{name:q.name,t:+d.t||0,at:G.t};return}
+ if(k==='raise'){if(squad()&&P.mode==='dead'&&!G.done&&q.team===P.team){comeBack(P.p.clone(),60,0);WATCH.rise=.85;toastMsg('REVIVED BY '+q.name)}return}
  if(k==='back'){if(MD===MODES.br&&q.cp&&q.cp.st==='dead'&&q.cp.id===q.id){q.cp.on=false;q.cp.g.visible=false}q.cp=null;if(q.team===P.team&&P.team)msg(q.name+' IS BACK',2);return}
- if(k==='bots'){if(q.id===this.hid)setBots(Math.max(0,Math.min(30,d.n|0)));return}
+ if(k==='bots'){if(q.id===this.hid){const n=Math.max(0,Math.min(30,d.n|0));setBots(n);this.cfg.bots=n}return}
  if(k==='end')finish(d)}};
 const cfgNow=()=>({mode:SET.mode,map:MAPID,bots:SET.bots,ff:SET.ff?1:0});
 // Браузер может придержать старую страницу в памяти вместе с сокетом: тогда в комнате остаётся «призрак» игрока
@@ -96,5 +100,6 @@ const SITE='https://lmpressme.github.io/tochka-vysadki/';
 function lobby(err){const N=NET,on=N.on;WIFI.render();$('nIn').hidden=on;$('nRoom').hidden=!on;if(err!==undefined)$('nErr').textContent=err||'';if(!on){gmUi();return}const c=N.cfg;gmUi();$('nCode').textContent=N.room;WIFI.invite(N);
  $('nList').replaceChildren(...[{id:N.id,name:ME()+' (ты)'},...N.list()].map(p=>{const l=document.createElement('li');l.dataset.i=p.id;l.textContent=p.name+(p.id===N.hid?' · хозяин':'');l.append(document.createElement('i'));return l}));TALK.ui();$('nCfg').textContent=`${c.mode==='ctf'?'Захват флага':'Королевская битва'} · ${c.map===2?'Порт':'Горный двор'} · ботов: ${c.bots} · ${c.ff?'каждый за себя':'вы в одной команде'}`;$('nGo').hidden=!N.host;$('nWait').hidden=N.host;$('nGo').textContent=N.live()&&G.state!=='end'?'Новый матч':'Начать матч'}
 function netCfg(){if(NET.on&&NET.host){const c=cfgNow();c.map=SET.map;NET.ctl({t:'cfg',cfg:c})}}
-function netStart(){const c=NET.cfg,seed=Math.random()*1e9|0,teams={},ids=[NET.id,...NET.list().map(p=>p.id)];ids.forEach((id,i)=>teams[id]=c.mode==='ctf'?(c.ff?1+i%2:1):(c.ff?0:1));NET.ctl({t:'start',m:{cfg:c,seed,teams}})}
-function startNet(m,el){NET.play=m;for(const p of NET.list()){p.team=m.teams[p.id]??(m.cfg.ff?(m.cfg.mode==='ctf'?2:0):1);p.alive=true;p.e=null}G.over=false;newMatch({mode:m.cfg.mode,bots:m.cfg.bots,seed:m.seed,team:m.teams[NET.id]??(m.cfg.ff?(m.cfg.mode==='ctf'?2:0):1),el:el||0});start(1)}
+// Число ботов берём из текущей настройки: ползунок могли сдвинуть прямо во время прошлого матча.
+function netStart(){const c={...NET.cfg,bots:SET.bots},seed=Math.random()*1e9|0,teams={},ids=[NET.id,...NET.list().map(p=>p.id)];ids.forEach((id,i)=>teams[id]=c.mode==='ctf'?(c.ff?1+i%2:1):(c.ff?0:1));NET.ctl({t:'start',m:{cfg:c,seed,teams}})}
+function startNet(m,el){NET.play=m;if(NET.cfg)NET.cfg.bots=m.cfg.bots;for(const p of NET.list()){p.team=m.teams[p.id]??(m.cfg.ff?(m.cfg.mode==='ctf'?2:0):1);p.alive=true;p.e=null}G.over=false;newMatch({mode:m.cfg.mode,bots:m.cfg.bots,seed:m.seed,team:m.teams[NET.id]??(m.cfg.ff?(m.cfg.mode==='ctf'?2:0):1),el:el||0});start(1)}

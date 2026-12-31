@@ -49,7 +49,7 @@ const FINM=(()=>{
  function start(a){
   const turn=new T.Quaternion().setFromAxisAngle(Y,a.yaw);
   const b=a.target,initial={};
-  if(b.j.head.lengthSq()>0)for(const k of JN)initial[k]=b.j[k].clone().sub(a.targetStart);
+  if(b.j?.head.lengthSq()>0)for(const k of JN)initial[k]=b.j[k].clone().sub(a.targetStart);
   const reverse=a.reverse;
   return {turn,initial,reverse,baseY:a.origin.y}
  }
@@ -87,8 +87,8 @@ const FINM=(()=>{
    const k=span(f,26,34),from=read(s,'actor',frames[0],frames[0],0);
    for(const n of JN)A.j[n].lerp(from.j[n].add(a.actor.p),1-k);
   }
-  if(!a.finished){
-   a.target.p.addScaledVector(a.right,B.j.pelvis.clone().sub(a.target.p).dot(a.right));
+  if(!a.finished||a.victim){
+   if(!a.finished)a.target.p.addScaledVector(a.right,B.j.pelvis.clone().sub(a.target.p).dot(a.right));
    // Каска и подсумки должны лежать на поверхности, а не в грунте.
    const impact=span(f,25,30);
    for(const k of JN){
@@ -126,11 +126,13 @@ const FINM=(()=>{
   }
   FINDROP.pose(a,B,f);
   s.self=A.j;s.other=B.j;s.delta=delta;s.second=second;
-  FINACT.pose(a,A,a.finished?null:B)
+  FINACT.pose(a,A,a.finished&&!a.victim?null:B)
  }
  function camera(a,dt){
   const s=a.motion;if(!s)return;
-  const {f,m,n,u}=track(a),p=s.self,b=s.other;
+  // Тот, на ком проводят приём, видит ту же съёмку, но в конце камера остаётся
+  // снаружи, а не переходит в глаза нападающего.
+  const {f,m,n,u}=track(a.victim?{t:Math.min(a.t,1.8)}:a),p=s.self,b=s.other;
   const elapsed=f-a.entry*fps,enter=span(elapsed,0,a.targetDown?8:5),exit=span(a.t*fps,68,a.duration*fps);
   const view=cam.position.clone(),initial=cam.quaternion.clone(),normalFov=cam.fov;
   const world=key=>between(m.cam[key],n.cam[key],u).applyQuaternion(s.turn);
@@ -181,6 +183,7 @@ const FINM=(()=>{
   cam.quaternion.copy(initial).slerp(lens,blend);
   cam.fov=lerp(normalFov,fov,blend);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);
   const h=cam.position.distanceTo(p.head);
+  if(a.victim){FINACT.hideSelf(a,elapsed<2||cam.position.distanceTo(b.head)<.26);return}
   // Только локальный игрок переходит с мировой модели на руки.
   // У наблюдателя сетка бойца остаётся целиком.
   const hide=f>64.25||h<.23||elapsed<(a.targetDown?3.25:1.5);

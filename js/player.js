@@ -330,7 +330,7 @@ function setWeapon(n,now,slot=null){if(!now&&(W_.next||W_.cur===n&&(slot==null||
  if(!now&&W_.slots)keepMagazine();
  W_.nextSlot=slot;W_.rel=0;W_.bolt=0;W_.next=n;W_.sw=now?0:1;stopPlate();if(now){W_.cur=n||W_.cur;W_.next=null;W_.sw=0}play('foley',{v:.9});hudGun()}
 function stopPlate(){if(P.plate>0){hush(P.plA);P.plate=0;P.plQ=0;W_.sw=Math.min(W_.sw,.45)}}
-function reload(){const g=GUNS[W_.cur];if(!g.mag||W_.rel>0||W_.ammo[W_.cur]>=g.mag||W_.res<=0||W_.next)return;W_.bolt=0;W_.empty=W_.ammo[W_.cur]===0;W_.rel=1e-4;W_.relDone=false;W_.ev=0;play('foley',{v:.8});say('reload',1,.4,.15)}
+function reload(){const g=GUNS[W_.cur];if(!g.mag||W_.rel>0||W_.ammo[W_.cur]>=g.mag||W_.res<=0||W_.next)return;W_.bolt=0;W_.empty=W_.ammo[W_.cur]===0;W_.rel=1e-4;W_.relDone=false;W_.ev=0;netEv('rl',{});play('foley',{v:.8});say('reload',1,.4,.15)}
 function updWeapon(dt){if(FIN.input(dt))return;const w=W_,walk=P.mode==='walk';w.fireT+=dt;w.cd-=dt;w.cycleWait=Math.max(0,w.cycleWait-dt);w.fl=Math.max(0,w.fl-dt);w.slide=damp(w.slide,w.ammo[w.cur]===0&&w.cur==='pistol'?1:0,28,dt);if(w.knife>0){w.knife=Math.max(0,w.knife-dt);if(!w.mh&&1-w.knife/MEL>=.255){w.mh=1;melee()}}w.bash=Math.max(0,(w.bash||0)-dt);if(P.mode==='drop'&&P.dropT<.5)w.sw=0;w.gren=Math.max(0,w.gren-dt);
  if(w.next){w.sw+=dt/-.17*1;if(w.sw<=0){w.sw=0;
  if(w.nextSlot!=null){keepMagazine();activateSlot(w.nextSlot)}

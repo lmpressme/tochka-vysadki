@@ -485,7 +485,7 @@ g.globalAlpha=1;g.shadowBlur=0;g.strokeStyle='#fffc';g.lineWidth=2;g.beginPath()
  }
  marks();hookHud();if(K.KeyM)fullMap();$('fmap').style.opacity=K.KeyM?1:0;
  tx('cash','$'+G.cash);tx('cash2','$'+G.cash);tx('pl',P.plates);tx('plateN',P.plates||'');
- tx('fr',String(P.frags).padStart(2,'0'));tx('me',ME());tx('opn',W_.cur==='smg'?OPTS[P.opt].t:'—');
+ drawHeal();drawMates();tx('fr',String(P.frags).padStart(2,'0'));tx('me',ME());tx('opn',W_.cur==='smg'?OPTS[P.opt].t:'—');
  $('hpb').style.width=clamp(P.hp,0,100)+'%';for(let i=0;i<3;i++)$('a'+i).style.width=clamp((P.ar-i*50)/50,0,1)*100+'%';$('hpb').style.background=P.hp<35?'#ff4a3d':'#fff';
  if(wp.mag){
   tx('mag',am);tx('res',String(W_.res).padStart(3,'0'));$('mag').classList.toggle('low',am<=wp.mag*.25);

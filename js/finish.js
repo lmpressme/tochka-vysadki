@@ -3,12 +3,18 @@
 const FIN=(()=>{
  const duration=2.64,impact=7/3,windowV=.28;
  const pairs=new Set(),held=new Map();
- let local=null,armed=null,pending=null,seq=0;
- const active=()=>!!local;
- const stowed=()=>!!local&&!local.finished;
+ let local=null,victim=null,armed=null,pending=null,seq=0;
+ const active=()=>!!(local||victim);
+ const stowed=()=>!!local&&!local.finished||!!victim;
  const locked=e=>held.has(e);
- const busy=()=>!!(local||pending);
+ const busy=()=>!!(local||pending||victim&&!victim.finished);
  const bot=e=>e&&e!==P&&e.on&&e.bot&&!e.net&&!e.car&&(e.st==='hunt'||e.st==='down');
+ // Приём проходит и на живом игроке. Свою гибель, как и от пули, засчитывает
+ // сам игрок: остальные ждут от него события 'pd' на последнем кадре удара.
+ const human=e=>e===P?P.mode==='walk'&&P.ground&&!P.car&&!HK.st:
+  !!e?.on&&!!e.net&&!e.car&&(e.st==='hunt'||e.st==='down');
+ const prey=e=>bot(e)||human(e);
+ const idOf=e=>e===P?NET.id:e.id;
  const ready=e=>e===P?P.mode==='walk'&&P.ground&&!P.car&&!P.slide&&!P.prone&&!HK.st:
   e?.on&&e.net&&e.st==='hunt'&&!e.car&&!e.prone&&!e.sliding;
  const turn=(from,to,t)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*t;
@@ -41,7 +47,7 @@ const FIN=(()=>{
   return true
  }
  function plan(who,e){
-  if(G.done||!ready(who)||!bot(e)||!foe(who,e)||e.prot>0||locked(e)||locked(who))return null;
+  if(G.done||!ready(who)||!prey(e)||!foe(who,e)||e.prot>0||locked(e)||locked(who))return null;
   const start=who.p.clone(),targetStart=e.p.clone(),f=targetStart.clone().sub(start);
   const dist=f.setY(0).length();
   if(dist<.12||dist>(who===P?2.6:2.95)||Math.abs(start.y-targetStart.y)>.28)return null;
@@ -63,11 +69,20 @@ const FIN=(()=>{
   P.runOn=P.tacOn=P.sprint=false;P.run=P.tac=P.tacK=P.sp=P.ads=0;
   W_.knife=W_.rel=W_.pulse=W_.bash=0;W_.mh=1
  }
+ // Оружие игрока вылетает из рук так же, как у бота.
+ function disarm(){
+  keepMagazine();
+  const slot=W_.slots[W_.activeSlot];
+  P.gunOn=!!slot&&W_.cur!=='knife';
+  P.primary=slot?.id;P.rounds=slot?.n
+ }
  function begin(actor,target,d){
   const {yaw}=d;
-  const a={...d,actor,target,duration,local:actor===P,finished:false,t:d.t||0,
+  const a={...d,actor,target,duration,local:actor===P,victim:target===P,human:!target.bot||!!target.net,finished:false,t:d.t||0,
    forward:V3(-Math.sin(yaw),0,-Math.cos(yaw)),right:V3(Math.cos(yaw),0,-Math.sin(yaw)),
-   targetDown:d.targetDown??(target.st==='down'),targetGun:target.gunOn,last:G.t,network:NET.on};
+   targetDown:d.targetDown??(target.st==='down'||(target===P||!!target.net)&&!!target.prone),last:G.t,network:NET.on};
+  if(a.victim)disarm();
+  a.targetGun=target.gunOn;
   a.reverse=d.reverse??FINM.reverseView(a);
   a.entry=a.targetDown?26/30:0;
   a.t=Math.max(a.t,a.entry);
@@ -77,6 +92,13 @@ const FIN=(()=>{
    P.rvq=null;P.cr=false;P.h=1.8;P.eye=1.66;P.step=0;
    $('hud').style.visibility='hidden'
   }else{actor.spd=0;actor.mv=null;actor.g.visible=true}
+  if(a.victim){
+   victim=a;armed=pending=null;W_.next=null;
+   holdPlayer();resetStance();stopPlate();
+   P.rvq=null;P.cr=false;P.slide=0;P.h=1.8;P.step=0;
+   $('hud').style.visibility='hidden';
+   return a
+  }
   target.g.visible=true;target.mv=target.kb=target.forage=null;
   target.burst=target.spd=target.ac=target.kick=0;target.path=null;
   return a
@@ -98,6 +120,11 @@ const FIN=(()=>{
     P.p.y=floorY(P.p.x,P.p.z,P.p.y+.23);P.v.set(0,0,0);
     rig.visible=true
    }
+  }
+  if(a.victim){
+   victim=null;mdx=mdy=0;
+   $('hud').style.visibility='';
+   if(P.mode==='walk'){P.p.y=floorY(P.p.x,P.p.z,P.p.y+.23);P.v.set(0,0,0);P.gunOn=true;rig.visible=true}
   }
   if(notify&&NET.on&&NET.host)netEv('finStop',{seed:G.seed,id:a.id})
  }
@@ -121,7 +148,7 @@ const FIN=(()=>{
  function accept(who,e,req){
   const path=plan(who,e);
   if(!path)return false;
-  const a=begin(who,e,{...path,req,by:who===P?NET.id:who.id,i:e.id,id:++seq,
+  const a=begin(who,e,{...path,req,by:idOf(who),i:idOf(e),id:++seq,
    actorYaw:who.yaw,targetYaw:e.yaw});
   if(NET.on)netEv('finStart',pack(a));
   return true
@@ -143,7 +170,7 @@ const FIN=(()=>{
   if(!armed){
    if(W_.knife>0)return false;
    const e=meleeTgt(2.55)?.e;
-   if(!bot(e)||e.prot>0||locked(e))return false;
+   if(!prey(e)||e.prot>0||locked(e))return false;
    armed={e,id:e.id,age:0};
    strike(true);return true
   }
@@ -154,7 +181,7 @@ const FIN=(()=>{
    return true
   }
   const {e,id}=armed;armed=null;
-  if(e.id!==id||!bot(e)||meleeTgt(2.6)?.e!==e)return false;
+  if(e.id!==id||!prey(e)||meleeTgt(2.6)?.e!==e)return false;
   if(NET.auth()){
    if(!accept(P,e,0))return false
   }else{
@@ -169,7 +196,7 @@ const FIN=(()=>{
  function denied(req){
   if(!pending||pending.req!==req)return;
   const {e,id}=pending;pending=null;
-  if(!G.done&&ready(P)&&bot(e)&&e.id===id&&meleeTgt(2.55)?.e===e){
+  if(!G.done&&ready(P)&&prey(e)&&e.id===id&&meleeTgt(2.55)?.e===e){
    W_.knife=MEL-.148;W_.mh=0
   }
  }
@@ -197,25 +224,27 @@ const FIN=(()=>{
   for(const a of pairs){
    const {actor:u,target:v}=a;
    if(a.network!==NET.on||!ready(u)||(!a.local&&u.id!==a.by)||
-      (!a.finished&&(!bot(v)||v.id!==a.i||G.done))||
+      (!a.finished&&(!prey(v)||idOf(v)!==a.i||G.done))||
       (!a.finished&&!NET.auth()&&G.t-a.last>1.25)){
     end(a,true);continue
    }
-   if(a.local)holdPlayer();
+   if(a.local||a.victim&&!a.finished)holdPlayer();
    a.t=Math.min(a.t+dt,a.finished?duration:impact);
    if(!a.finished&&impact-a.t<1e-7)a.t=impact;
    if(a.local&&a.finished)W_.sw=sm((a.t-impact)/(duration-impact));
    move(a);
-   if(!a.finished&&a.t>=impact&&NET.auth()){
-    release(a);kill(v,'knife',v.j.chest.clone(),V3(),u)
+   if(!a.finished&&a.t>=impact){
+    if(a.victim){release(a);playerDown(u,'knife')}
+    else if(!a.human){if(NET.auth()){release(a);kill(v,'knife',v.j.chest.clone(),V3(),u)}}
+    else if((a.wait=(a.wait||0)+dt)>1.5&&NET.auth()){end(a,true);continue}
    }
    if(a.t>=duration)end(a)
   }
  }
  function camera(dt){
-  if(!local)return;
-  rig.visible=local.finished;LEG.mesh.visible=false;
-  FINM.camera(local,dt)
+  const a=local||victim;if(!a)return;
+  rig.visible=!!local&&a.finished;LEG.mesh.visible=false;
+  FINM.camera(a,dt)
  }
  // Событие запускается сразу, а повтор в снимках ботов восстанавливает
  // фазу при позднем появлении модели или подключении нового наблюдателя.
@@ -226,7 +255,11 @@ const FIN=(()=>{
  function receive(d){
   if(!d||NET.host||d.seed!==G.seed||G.done)return;
   const who=actor(d.by),target=actor(d.i);
-  if(!who||!bot(target)||who===target)return;
+  if(!who||!target||who===target)return;
+  if(target===P&&(!prey(P)||P.prot>0)){
+   NET.to(NET.hid,['e','finCancel',{seed:G.seed,id:d.id}]);return
+  }
+  if(!prey(target))return;
   const prev=held.get(target);
   if(prev){
    if(prev.id===d.id){prev.last=G.t;prev.t=Math.max(prev.t,Math.min(d.t,impact))}

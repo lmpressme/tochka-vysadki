@@ -185,9 +185,9 @@ const FINACT=(()=>{
   }
  }
  function hideSelf(a,yes){
-  if(a.actor!==P)return;
+  const side=a.actor===P?'actor':a.target===P?'target':null;if(!side)return;
   const s=status(a);s.hide=yes;
-  if(s.actor)visible(s.actor,yes)
+  if(s[side])visible(s[side],yes)
  }
  return {pose,hideSelf,end}
 })();

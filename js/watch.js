@@ -1,0 +1,123 @@
+/* ===== НАБЛЮДЕНИЕ ОТ ПЕРВОГО ЛИЦА, ЛЕЧЕНИЕ, ДРУЗЬЯ РЯДОМ С НИКОМ =====
+   Пока свой боец лежит или выбыл, руки и камера рисуются по состоянию того, за кем
+   смотрим. Свои оружие, прицел и положение сохраняются и возвращаются в stop(). */
+const WATCH_OPT=['iron','ring','holo','px','long'];
+const healed=()=>P.mode==='dead'&&!!P.rvBy&&G.t-P.rvBy.at<.7;
+const WATCH={on:false,rig:true,t:null,own:null,p:null,w:null,gun:'',rise:0,
+ // состояние прицела едет в свободных битах того же числа, что и внешность
+ bits(){return (P.ads>.5?1<<27:0)|(Math.max(0,WATCH_OPT.indexOf(P.opt))<<28)},
+ target(){
+  const live=e=>e&&e.on&&e.st!=='dead',L=EN.filter(live);
+  if(P.mode==='spec'){
+   if(!live(P.sp_))P.sp_=L.find(e=>e.net&&e.team&&e.team===P.team)||L.find(e=>e.net)||L[0]||null;
+   return P.sp_
+  }
+  if(P.mode!=='dead'||!squad()||P.deadT<2.1||healed()||G.done)return null;
+  const M=mates().map(q=>q.e).filter(live);
+  return M.includes(this.t)?this.t:M.sort((a,b)=>d2(a.p,P.p)-d2(b.p,P.p))[0]||null
+ },
+ start(t){
+  this.stop();this.on=true;this.t=t;this.gun='';
+  this.own={smg:{...GUNS.smg},opt:P.opt,yaw:P.yaw,pitch:P.pitch,kit:SET.kit};
+  this.p={gp:0,run:0,tacK:0,ads:0,eye:1.66,step:0,v:V3(),ground:true,air:0,slide:0,slideT:.88,roll:0,cr:false,proneK:0,crawlPhase:0,plate:0,pitch:t.aimP||0,trauma:0,mode:'walk'};
+  this.w={cur:'smg',next:null,ammo:{smg:30,pistol:12},rel:0,empty:false,sw:0,fireT:9,rn:0,fl:0,fd:0,knife:0,gren:0,bash:0,bolt:0,slide:0,cycleWait:0};
+  this.kick=t.kick||0;this.rl=0;t.rl=0;
+  if(t.kit&&t.kit!==SET.kit){SET.kit=t.kit;setKit();SET.kit=this.own.kit}
+ },
+ stop(){
+  if(!this.on)return;const o=this.own;this.on=false;this.rig=true;this.t=this.own=null;
+  P.opt=o.opt;Object.assign(GUNS.smg,o.smg);applyPrimaryLook(o.smg.id);setOptic(o.opt);
+  P.yaw=o.yaw;P.pitch=o.pitch;G.lx=P.yaw;G.ly=P.pitch;setKit();hudGun()
+ },
+ wear(t){
+  const id=t.primary||'karst',s=t.net&&NET.peers.get(t.net)?.s,g=PRIMARY[id];
+  const opt=id==='pistol'?'iron':s&&(s[5]>>>28)<WATCH_OPT.length&&s[5]>>>28?WATCH_OPT[s[5]>>>28]:g?.sniper?'long':'iron';
+  if(this.gun===id+opt)return;
+  if(this.id!==id||!this.gun)this.w.sw=0;
+  this.gun=id+opt;this.id=id;this.w.cur=id==='pistol'?'pistol':'smg';this.w.rel=0;this.w.bolt=0;
+  if(g){Object.assign(GUNS.smg,{sniper:false,adsSpread:.0009},g);applyPrimaryLook(id)}
+  setOptic(opt)
+ },
+ view(dt){
+  const t=this.target();
+  if(!t){this.stop();this.getUp(dt);updView(dt);return}
+  if(this.t!==t||!this.on)this.start(t);
+  if(t.car){this.rig=false;updView(dt);specCam(t);return}
+  this.wear(t);
+  const S=this.p,w=this.w,g=GUNS[w.cur],sp=t.spd||0,s=t.net&&NET.peers.get(t.net)?.s,hunt=t.st==='hunt';
+  const sprint=hunt&&!t.prone?clamp((sp-3)/2.6,0,1)*(1-sm(t.aimK||0)):0,sliding=t.sliding||t.slideK>.35;
+  const aim=hunt&&w.rel<=0&&(s?!!(s[5]&(1<<27)):(t.aimK||0)>.6&&sp<2.6);
+  S.p=t.p;S.yaw=t.yaw;S.pitch=damp(S.pitch,clamp(t.aimP||0,-1.5,1.5),20,dt);
+  S.ads=clamp(S.ads+(aim?dt:-dt)/(g.adsT||.2),0,1);S.run=damp(S.run,sprint,8,dt);
+  if(t.mv)S.v.copy(t.mv).multiplyScalar(sp);else S.v.set(0,0,0);
+  S.proneK=t.proneK||0;S.crawlPhase+=dt*Math.min(sp,1.5)*Math.PI/.61;
+  if(sliding){S.slideT=.88;S.slide=Math.max(.05,.88*(1-(t.slidePhase||0)))}else S.slide=0;
+  S.eye=damp(S.eye,t.st==='down'?.47:lerp(sliding?.76:lerp(1.66,1.05,t.crouch||0),PRONE_EYE,sm(S.proneK)),14,dt);
+  if(!sliding&&sp>.4)S.gp+=sp*dt/lerp(1.25,1.95,S.run)*Math.PI;
+  // выстрел и перезарядка видны по событиям бойца
+  w.fireT+=dt;w.fl=Math.max(0,w.fl-dt);w.sw=Math.min(1,w.sw+dt/.28);
+  if((t.kick||0)>this.kick+.12){
+   const a=lerp(1,.45,S.ads);w.fireT=0;w.fl=.05;w.fd=0;w.rel=0;w.bolt=g.sniper?1:0;
+   spr.pv.z+=g.kick*62*a;spr.pv.y+=g.kick*11*a;spr.rv.x+=1.3*a*(g.auto?1:2);spr.rv.z+=rand(-1.5,1.5)*a
+  }
+  this.kick=t.kick||0;
+  if(w.bolt&&w.fireT*g.rpm/60>=1)w.bolt=0;
+  const rl=t.rl||t.reloadLeft>0;if(rl&&!this.rl&&w.rel<=0)w.rel=1e-4;this.rl=rl;t.rl=0;
+  if(w.rel>0&&(w.rel+=dt/(g.rel||2))>=1)w.rel=0;
+  this.rig=hunt;t.g.visible=false;
+  // подставляем чужое состояние только на время расчёта кадра рук
+  const p0={},w0={...W_};for(const k in S)p0[k]=P[k];
+  Object.assign(P,S);Object.assign(W_,w);
+  try{updView(dt)}finally{for(const k in w)w[k]=W_[k];Object.assign(P,p0);for(const k in w)W_[k]=w0[k]}
+  P.yaw=t.yaw;P.pitch=S.pitch;if(P.mode==='spec')P.p.copy(t.p)
+ },
+ // после лечения взгляд плавно поднимается с земли
+ getUp(dt){
+  if(this.rise<=0)return;
+  this.rise-=dt;const k=1-clamp(this.rise/.85,0,1),e=sm(k);
+  if(P.mode!=='walk'||P.cr||P.prone||P.slide>0){this.rise=0;P.roll=0;return}
+  P.eye=lerp(.28,1.66,e);P.roll=.9*(1-e)
+ }
+};
+/* --- зелёный круг с плюсом: виден и тому, кто лечит, и тому, кого лечат --- */
+let healEl=null,watchEl=null;
+function drawHeal(){
+ if(!healEl){
+  healEl=document.createElement('div');healEl.id='heal';healEl.hidden=true;
+  healEl.innerHTML='<svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fill" cx="60" cy="60" r="50" pathLength="100"/><path d="M60 38v44M38 60h44"/></svg><b></b>';
+  watchEl=document.createElement('div');watchEl.id='watchName';watchEl.hidden=true;
+  $('hud').after(healEl,watchEl)
+ }
+ const mine=healed(),q=P.mode==='walk'&&P.rvq,on=mine||!!q;
+ if(healEl.hidden===on)healEl.hidden=!on;
+ $('hud').classList.toggle('reviving',on);
+ if(on){
+  const t=mine?P.rvBy.t+(G.t-P.rvBy.at):P.rvT;
+  healEl.classList.toggle('mine',mine);
+  healEl.style.setProperty('--k',(100*(1-clamp(t/RVT,0,1))).toFixed(1));
+  const s=mine?P.rvBy.name+' IS REVIVING YOU':'REVIVING '+q.name,b=healEl.lastChild;
+  if(b.textContent!==s)b.textContent=s
+ }
+ const w=WATCH.on&&WATCH.t;watchEl.hidden=!w;$('hud').classList.toggle('watching',!!w);
+ if(w&&watchEl.textContent!==w.name)watchEl.textContent=w.name
+}
+/* --- друзья по команде над своим ником: номер, имя, броня и здоровье --- */
+let matesEl=null;const mateRows=[];
+function drawMates(){
+ if(!matesEl){matesEl=document.createElement('div');matesEl.id='mates';$('gL').append(matesEl)}
+ const L=NET.on&&P.team>0?NET.list().filter(q=>q.team===P.team).sort((a,b)=>a.id-b.id).slice(0,3):[];
+ while(mateRows.length<L.length){
+  const e=document.createElement('div');
+  e.innerHTML='<i class="num s"></i><b></b><em></em><div class="ab"><u><s></s></u><u><s></s></u><u><s></s></u></div><div class="hb"><s></s></div>';
+  matesEl.append(e);mateRows.push({e,n:e.children[0],b:e.children[1],d:e.children[2],a:[...e.querySelectorAll('.ab s')],h:e.querySelector('.hb s')})
+ }
+ $('hud').style.setProperty('--mates',L.length);
+ mateRows.forEach((r,i)=>{
+  const q=L[i];r.e.hidden=!q;if(!q)return;
+  const up=q.alive&&!(q.s&&q.s[5]&8),hp=up?q.hp??100:0,ar=up?q.ar??0:0,key=[q.name,i,up,hp,ar].join();
+  if(r.key===key)return;r.key=key;
+  r.n.textContent=i+2;r.b.textContent=q.name;r.d.textContent=up?'':'DOWN';r.e.classList.toggle('down',!up);
+  r.a.forEach((s,j)=>s.style.width=clamp((ar-j*50)/50,0,1)*100+'%');
+  r.h.style.width=clamp(hp,0,100)+'%';r.h.style.background=hp<35?'#ff4a3d':'#fff'
+ })
+}

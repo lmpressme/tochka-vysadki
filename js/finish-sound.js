@@ -30,7 +30,7 @@ const FINSND=(()=>{
  }
  function emit(a,c){
   if(!AC||G.state!=='play'||c.local&&!a.local)return;
-  const pos=a.local?null:c.pos||a.target.j.chest;
+  const pos=a.local||a.victim?null:c.pos||a.target.j.chest;
   const pan=c.pan*(a.motion?.reverse?-1:1);
   const s=play(c.name,{v:c.v,pos,max:c.max,rv:c.local?0:.048,
     r:c.id==='airIn'&&a.targetDown?1.27:1,pan:c.pan?pan:0});
