@@ -82,8 +82,11 @@ function refillLoadout(id){
  activateSlot(0);setWeapon(w.cur,true)
 }
 function requestSlot(index){
- const w=W_,slot=w.slots?.[index];
- if(!slot||w.next||(w.cur!=='knife'&&index===w.activeSlot))return;
+ const w=W_;
+ // Клавиша оружия, которое уже в руках, достаёт другое: 1 и 2 обе меняют стволы.
+ if(w.cur!=='knife'&&index===w.activeSlot)index=1-index;
+ const slot=w.slots?.[index];
+ if(!slot||w.next)return;
  setWeapon(gunKind(slot.id),false,index)
 }
 function swapIndex(){

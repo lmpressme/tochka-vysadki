@@ -256,7 +256,15 @@ body>#fullScreen svg{width:1.12em;height:1.12em}
 }
 #deck #fullScreen:hover,#deck #fullScreen:focus-visible{color:#e0f6ff;background-color:#4983a060;box-shadow:inset 0 0 0 1px #a3e5ffaa}
 #deck #fullScreen svg{color:#90d9f8;width:1.26em;height:1.26em}
-body:not(.paused):not(.end) #menu #btns #fullPause{display:none}
+/* в паузе: справа от названия игры, в той же шапке */
+:is(.paused,.end) #menu>#fullScreen{
+ position:absolute;z-index:2;top:3.5vh;left:calc(var(--edge,5vw) + 21.5em);display:inline-flex;align-items:center;gap:.59em;cursor:pointer;
+ padding:.48em .8em;border:0;font:520 max(.83em,12px)/1.2 var(--pause-face,"Deck Roboto",Arial,sans-serif);color:#b9d6e5;
+ background:#10243557;box-shadow:inset 0 0 0 1px #a5d8eb45;white-space:nowrap
+}
+:is(.paused,.end) #menu>#fullScreen:is(:hover,:focus-visible){color:#e0f6ff;background-color:#4983a060;box-shadow:inset 0 0 0 1px #a3e5ffaa}
+:is(.paused,.end) #menu>#fullScreen svg{color:#90d9f8;width:1.26em;height:1.26em}
+:is(.paused,.end) #menu[data-p]>#fullScreen{display:none}
 #fullError{position:fixed;z-index:1000;bottom:9vh;left:50%;transform:translateX(-50%);max-width:90vw;
  padding:.9em 1.4em;background:#111b24f5;color:#e3f6ff;font:500 15px/1.4 "Deck Roboto",sans-serif;pointer-events:none}
 @media (max-width:760px),(max-height:480px){
@@ -264,3 +272,12 @@ body:not(.paused):not(.end) #menu #btns #fullPause{display:none}
  #deck #fullScreen{padding:.42em}
  #deck .dBrand:has(#fullScreen){gap:.6em}
 }
+/* полоса загрузки до меню и тихая строка догрузки в меню */
+#bootBar{position:fixed;z-index:30;left:50%;bottom:16vh;transform:translateX(-50%);width:min(420px,80vw);display:grid;gap:9px;text-align:center;font-size:15px;color:#dfeaf2;pointer-events:none}
+#bootBar b{font-weight:500;font-size:18px;color:#fff}
+#bootBar b:empty{display:none}
+#bootBar div{height:4px;background:#ffffff26}
+#bootBar i,#lateNote i{display:block;height:100%;width:var(--p,0%);background:#8fd0f4;transition:width .2s linear}
+#lateNote{position:fixed;z-index:6;left:50%;bottom:clamp(44px,8vh,76px);transform:translateX(-50%);font-size:12px;line-height:1;color:#c9dbe6;pointer-events:none;text-align:center;text-shadow:0 1px 3px #000}
+#lateNote i{height:2px;position:absolute;left:0;bottom:-5px}
+body.play #lateNote{bottom:12px;opacity:.55;font-size:10px}

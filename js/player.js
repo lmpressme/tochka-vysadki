@@ -30,9 +30,14 @@ const wk=(()=>{const s=makeSfx.toString()+';const S=makeSfx(32000),o={};for(cons
 function mkBufs(){for(const k in SYN){if(BUF[k])continue;BUF[k]=SYN[k].map(a=>{const b=AC.createBuffer(1,a.length,32000);b.copyToChannel(a,0);return b})}}
 let windF,planeN;const REAL={};
 function loopNode(name){const g=AC.createGain();g.gain.value=0;g.connect(master);const st=()=>{if(!BUF[name]){setTimeout(st,300);return}const w=AC.createBufferSource();w.buffer=BUF[name][0];w.loop=true;w.connect(g);w.start()};st();return g}
+// Записи из файлов игры. На сайте они могут приехать уже после открытия меню, тогда банк собирает LATE.
+function loadBanks(){
+ for(const[k,A]of Object.entries(window.REC||{})){REAL[k]=1;BUF[k]=A.map(s=>{const u=b64(s),i=new Int16Array(u.buffer),n=i.length>>1,b=AC.createBuffer(2,n,44100),l=b.getChannelData(0),r=b.getChannelData(1);for(let j=0;j<n;j++){l[j]=i[j*2]/32768;r[j]=i[j*2+1]/32768}return b})}FINSND.init();if(SYN)mkBufs();mkPlates();mkPistolShots();mkCrawl();
+}
 function audioInit(){if(AC){AC.resume();return}AC=new (window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});master=AC.createGain();const L=AC.createDynamicsCompressor();L.threshold.value=-3;L.knee.value=4;L.ratio.value=14;L.attack.value=.002;L.release.value=.14;const g=AC.createGain();g.gain.value=SET.vol;master.connect(L).connect(g).connect(AC.destination);G.mg=g;
- for(const[k,A]of Object.entries(window.REC||{})){REAL[k]=1;BUF[k]=A.map(s=>{const u=b64(s),i=new Int16Array(u.buffer),n=i.length>>1,b=AC.createBuffer(2,n,44100),l=b.getChannelData(0),r=b.getChannelData(1);for(let j=0;j<n;j++){l[j]=i[j*2]/32768;r[j]=i[j*2+1]/32768}return b})}FINSND.init();if(SYN)mkBufs();mkPlates();mkPistolShots();
+ if(!LATE.sound)loadBanks();
  useVoice(SET.language);
+ 
  const ir=(len,dec,lp,pre)=>{const n=AC.sampleRate*len|0,b=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let y=0,z=0;for(let i=0;i<n;i++){const t=i/AC.sampleRate,q=lp*Math.exp(-t/dec*.5);y+=((Math.random()*2-1)-y)*q;z+=(y-z)*q;d[i]=t<pre?0:z*Math.exp(-t/dec)*Math.min(1,(t-pre)*90)}}const v=AC.createConvolver();v.buffer=b;return v};
  rvIn=ir(.7,.13,.6,.003);rvOut=ir(2.6,.5,.30,.03);rvInG=AC.createGain();rvOutG=AC.createGain();rvIn.connect(rvInG).connect(master);rvOut.connect(rvOutG).connect(master);rvInG.gain.value=0;rvOutG.gain.value=.5;windN=loopNode('wind');windF=loopNode('windfall');planeN=loopNode('plane')}
 /* звук из записи уже содержит помещение и громкость — он играет как есть; реверберация только для синтезированных и далёких */
@@ -78,6 +83,26 @@ function mkPistolShots(){
  BUF.pistol=[make(0,.024,.061),make(1,.047,.066)]
 }
 /* пластины: из двух дублей записи, шороха и щелчков собираются восемь разных вариантов */
+// Ползание: мягкое трение одежды о землю. Берётся из записи скольжения: без щелчка
+// в начале, приглушено сверху, плавно нарастает и затихает. Четыре варианта.
+function crawlWave(src,sr,i){
+ const from=[.05,.15,.02,.20][i],rate=[.80,.88,.74,.84][i],n=sr*.56|0,out=new Float32Array(n);
+ const lo=1-Math.exp(-2*Math.PI*1900/sr),hi=1-Math.exp(-2*Math.PI*190/sr);
+ let a=0,b=0,c=0,pk=0;
+ for(let k=0;k<n;k++){
+  const x=from*sr+k*rate,j=x|0,s=j+1<src.length?src[j]+(src[j+1]-src[j])*(x-j):0;
+  a+=(s-a)*lo;b+=(a-b)*lo;c+=(b-c)*hi;
+  const t=k/n,e=Math.sin(Math.PI*Math.pow(t,.72));
+  out[k]=(b-c)*e*e;pk=Math.max(pk,Math.abs(out[k]))
+ }
+ for(let k=0;k<n;k++)out[k]*=.5/(pk||1);
+ return out
+}
+function mkCrawl(){
+ const s=BUF.slide&&BUF.slide[0];if(!s)return;
+ BUF.crawl=[0,1,2,3].map(i=>{const b=AC.createBuffer(2,s.sampleRate*.56|0,s.sampleRate);for(let c=0;c<2;c++)b.copyToChannel(crawlWave(s.getChannelData(Math.min(c,s.numberOfChannels-1)),s.sampleRate,i),c);return b});
+ REAL.crawl=1
+}
 function mkPlates(){const P_=BUF.plate,F=BUF.foley,C=(BUF.magin||[]).concat(BUF.boltgo||[]);if(!P_||P_.length<2)return;const O=[];for(let v=0;v<8;v++){const n=44100*1.02|0,b=AC.createBuffer(2,n,44100),mix=(src,at,from,len,g,r,fi=.012,fo=.06)=>{for(let c=0;c<2;c++){const d=b.getChannelData(c),s=src.getChannelData(Math.min(c,src.numberOfChannels-1)),m=len*44100/r|0,o=at*44100|0;for(let i=0;i<m&&o+i<n;i++){const x=from*44100+i*r,k=x|0;if(k+1>=s.length)break;const t=i/44100,e=Math.min(1,t/fi,(m-i)/44100/fo);d[o+i]+=(s[k]+(s[k+1]-s[k])*(x-k))*g*e}}},a=P_[v%2],z=P_[(v>>1)%2],r1=[.93,1.06,1,1.11,.96,1.03,.9,1.08][v],r2=[1.04,.92,1.09,.97,.88,1.12,1,.95][v],sp=.44+[0,.03,-.02,.05,.01,-.03,.04,.02][v];
   mix(a,0,0,sp*r1,.95,r1,.004,.07);if(F&&F.length)mix(F[v%F.length],[.05,.16,.10,.22,.02,.13,.19,.08][v],0,.34,[.55,.8,.4,.65,.9,.5,.7,.45][v],[1.1,.86,.95,1.2,1,.8,1.05,1.15][v],.02,.1);mix(z,sp-.04,.40,.62,1,r2,.03,.12);if(C.length&&v%3!==1)mix(C[v%C.length],sp+[.16,0,.21,.13,0,.18,.24,0][v],0,.16,.30,[.72,1,.8,.66,1,.76,.7,1][v],.002,.08);O.push(b)}BUF.plate=O;REAL.plate=1}
 /* голос героя: реплики из записи, рация щёлкает до и после; одна и та же фраза не повторяется подряд */
@@ -85,7 +110,7 @@ const voiceBanks={};let VO={};
 function useVoice(language){
  if(!AC)return;
  if(!voiceBanks[language]){
-  const bank=language==='ru'?window.VOICE:window.VOICE_CE;
+  const bank=language==='ru'?window.VOICE:window.VOICE_CE;if(!bank)return;
   const clips={};
   for(const [event,list] of Object.entries(bank))clips[event]=list.map(data=>{
    const pcm=new Int16Array(b64(data).buffer),buffer=AC.createBuffer(1,pcm.length,22050);
@@ -141,7 +166,7 @@ function smgSfx(){
 let farT=3;function farWar(dt){farT-=dt;if(farT>0||!AC||!BUF.rifle)return;farT=rand(3,11);const a=rand(6.28),pn=Math.sin(a)*.9,boomy=Math.random()<.16,n=boomy?1:rand(3,11)|0,st=rand(.075,.12),v=rand(.05,.13),lp=rand(380,900);for(let i=0;i<n;i++){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),p=AC.createStereoPanner(),g=AC.createGain();s.buffer=pick(BUF[boomy?'boom':'rifle']);s.playbackRate.value=boomy?.6:.86;f.type='lowpass';f.frequency.value=boomy?240:lp;p.pan.value=pn;g.gain.value=(boomy?.28:v)*rand(.8,1.1)*(1-P.inn*.45);s.connect(f).connect(p).connect(g).connect(master);const h=AC.createGain();h.gain.value=.9;g.connect(h).connect(rvOut);s.start(AC.currentTime+i*st)}}
 /* --- ВВОД --- */
 function netEv(k,d){if(typeof NET!=='undefined'&&NET.on)NET.ev(k,d)}
-const K={},E={};let mdx=0,mdy=0;const locked=()=>document.pointerLockElement===R.domElement;
+const K={},E={};let mdx=0,mdy=0,vAt=-1e9;const locked=()=>document.pointerLockElement===R.domElement;
 addEventListener('keydown',e=>{
  const c=keyMap(e.code);
  if(c==='Stance'&&G.state!=='play')return;
@@ -150,12 +175,17 @@ addEventListener('keydown',e=>{
   if(c&&KREV[e.code])e.preventDefault()
  }
  if(G.state==='play'&&((KREV[e.code]&&!e.metaKey)||['Space','Tab','Slash','Quote','Backspace'].includes(e.code)))e.preventDefault();
- if(!e.repeat&&c){K[c]=1;E[c]=1}
+ if(!e.repeat&&c){
+  // Кадр подвис, и оба нажатия V пришли до его обработки: 2 — это двойное, а не одно
+  const twice=c==='KeyV'&&E.KeyV&&e.timeStamp-vAt<=450;
+  if(c==='KeyV')vAt=e.timeStamp;
+  K[c]=1;E[c]=twice?2:1
+ }
 });
 addEventListener('keyup',e=>{const c=keyMap(e.code);if(c)K[c]=0});
 addEventListener('mousedown',e=>{if(G.state!=='play')return;if(!locked()&&!G.free){lock();return}const c=keyMap('M'+e.button);if(e.button>2)e.preventDefault();if(c){K[c]=1;E[c]=1}});addEventListener('mouseup',e=>{const c=keyMap('M'+e.button);if(c)K[c]=0});addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(G.state==='play'&&(locked()||G.free)){mdx+=e.movementX;mdy+=e.movementY}});addEventListener('wheel',e=>{if(G.state==='play')E.Wheel=1},{passive:true});addEventListener('blur',()=>{cancelStanceInput();for(const k in K)K[k]=0});
-function lock(){try{const p=R.domElement.requestPointerLock({unadjustedMovement:true});p&&p.catch&&p.catch(()=>{const q=R.domElement.requestPointerLock();q&&q.catch&&q.catch(()=>{G.free=true})})}catch{G.free=true}}
+function lock(){const soft=G.escLock;try{const p=R.domElement.requestPointerLock({unadjustedMovement:true});p&&p.catch&&p.catch(()=>{const q=R.domElement.requestPointerLock();q&&q.catch&&q.catch(()=>{if(!soft)G.free=true})})}catch{G.free=true}}
 document.addEventListener('pointerlockchange',()=>{if(!locked()&&G.state==='play'&&!G.free)pause()});
 /* --- ИГРОК --- */
 const P={p:V3(0,240,64),v:V3(),yaw:0,pitch:0,h:1.8,eye:1.66,step:0,ground:false,mode:'fall',hp:100,ar:100,plates:1,frags:1,hasSmg:false,cr:false,prone:false,proneK:0,crawlPhase:0,slide:0,slideCd:0,slideD:V3(),tac:0,sprint:false,air:0,bob:0,stepD:0,hurtT:9,pr:0,yr:0,trauma:0,roll:0,mant:null,plate:0,fell:0,amb:1,lit:1,inn:0,ads:0,land:0,run:0,tacK:0,gp:0,sp:0,opt:'iron',opts:['iron','ring'],runOn:false,tacOn:false,tacE:1,pull:0,lag:0,team:0,prot:0,flag:0,gas:0};
@@ -281,7 +311,7 @@ function updPlayer(dt){const p=P.p,v=P.v;const zoom=lerp(1,W_.cur==='smg'?(P.opt
    const vi=-v.y;P.mode='walk';P.ground=true;P.air=0;land(-13,1);P.trauma=.42;G.chute.visible=false;const q=Math.hypot(v.x,v.z);if(q>6.5){v.x*=6.5/q;v.z*=6.5/q}v.y=0;P.sp=q;if(K.KeyW)P.runOn=true;for(let i=0;i<22;i++)PN.add(p,V3(rand(-2.8,2.8),rand(.2,1.1),rand(-2.8,2.8)),{life:rand(.8,1.7),s0:.2,s1:rand(.8,1.5),c:DC.dirt,a:.28,drag:3});if(!dr)setWeapon(P.w||'pistol',true);if(vi>20&&!P.god){const d=(vi-20)*7;P.hp-=d;G.hurt=1;P.trauma=.9;P.lag=.5;play('flesh',{v:1});play('hurt',{v:.8});if(P.hp<=0){playerDown(null,'fall');return}}say('land',2,1,.55);toastMsg('WEAPON CRATES ARE INSIDE THE HOUSES')}
   P.eye=1.66;P.run=damp(P.run,0,6,dt);P.tacK=0;return}
  if(windN){windN.gain.setTargetAtTime((.045+.10*clamp((Math.hypot(v.x,v.z)-3)/6,0,1))*(1-P.inn*.75),AC.currentTime,.25);windF.gain.setTargetAtTime(P.tac?.06:0,AC.currentTime,.25)}
- if(P.mode==='spec'||P.mode==='car')return;if(P.mode==='dead'){P.deadT+=dt;P.eye=damp(P.eye,.28,5,dt);P.roll=damp(P.roll,.9,3,dt);P.run=damp(P.run,0,6,dt);P.tacK=damp(P.tacK,0,6,dt);return}
+ if(P.mode==='spec'||P.mode==='car')return;if(P.mode==='dead'){P.deadT+=dt;if(P.wound)return crawlWounded(dt,want);P.eye=damp(P.eye,.28,5,dt);P.roll=damp(P.roll,.9,3,dt);P.run=damp(P.run,0,6,dt);P.tacK=damp(P.tacK,0,6,dt);return}
  if(P.mode==='mantle'&&P.mant?.pane)return stepWindowVault(P.mant,dt);
  if(P.mode==='mantle'){const m=P.mant;m.t+=dt/m.d;const t=clamp(m.t,0,1);{const y0=m.a.y;if(m.o){const q=sm(t/.28);p.lerpVectors(V3(lerp(m.a.x,m.o.x,q),0,lerp(m.a.z,m.o.z,q)),m.b,sm((t-.52)/.48));p.y=lerp(y0,m.b.y+.04,sm((t-.06)/.58))}else{p.lerpVectors(m.a,m.b,sm((t-.45)/.55));p.y=lerp(y0,m.b.y,sm(t/.62))}}P.roll=Math.sin(t*Math.PI)*-.055;P.pitch+=Math.cos(t*Math.PI)*-.0035;if(t>=1){P.mode='walk';p.copy(m.b);v.copy(m.f).multiplyScalar(4);P.cr=m.cr||P.cr;P.autoCr=m.cr;P.ground=true;footstep(.9);jolt([0,-1.1,.3],[-.35,0,.15])}P.eye=damp(P.eye,P.mant&&P.mant.cr?1:1.55,9,dt);P.run=damp(P.run,0,6,dt);return}
  if(P.lunge){const L=P.lunge;L.t-=dt;const d=V3().subVectors(L.e.p,p),l=Math.hypot(d.x,d.z);if(L.t<=0||L.e.st==='dead')P.lunge=null;else if(l>1.15){const k=Math.min(11,(l-1.1)/.10);v.x=d.x/l*k;v.z=d.z/l*k;P.sp=Math.max(P.sp,k*.8);let dy=Math.atan2(-d.x,-d.z)-P.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));P.yaw+=dy*(1-Math.exp(-14*dt))}}
@@ -289,7 +319,7 @@ function updPlayer(dt){const p=P.p,v=P.v;const zoom=lerp(1,W_.cur==='smg'?(P.opt
  updateStance(dt,sp);stanceHeight(dt);
  // бег: Shift одним нажатием или удержанием, двойной Shift — рывок
  const tg=SET.shift==='toggle';if(E.ShiftLeft||E.ShiftRight){const dbl=G.t-(P.sh||-9)<.34;P.sh=G.t;if(dbl){P.runOn=true;P.tacOn=P.tacE>.25}else if(tg){P.runOn=!P.runOn;P.tacOn=false}else P.runOn=true}if(!tg&&!(K.ShiftLeft||K.ShiftRight)){P.runOn=false;P.tacOn=false}
- const canS=!P.prone&&!P.stanceHold?.started&&P.runOn&&iz>.3&&P.slide<=0&&!busyFire()&&!K.M2&&P.plate<=0;if(canS&&P.cr&&!hits(p,PR_*.95,1.8))P.cr=false;P.sprint=canS&&!P.cr;P.stopT=P.sprint?0:(P.stopT||0)+dt;if(tg&&iz<=.3&&P.wasS){P.runOn=false;P.tacOn=false}P.wasS=P.sprint||P.wasS&&P.runOn;if(!P.runOn)P.wasS=false;
+ const canS=!P.prone&&!P.dive&&!P.stanceHold?.started&&P.runOn&&iz>.3&&P.slide<=0&&!busyFire()&&!K.M2&&P.plate<=0;if(canS&&P.cr&&!hits(p,PR_*.95,1.8))P.cr=false;P.sprint=canS&&!P.cr;P.stopT=P.sprint?0:(P.stopT||0)+dt;if(tg&&iz<=.3&&P.wasS){P.runOn=false;P.tacOn=false}P.wasS=P.sprint||P.wasS&&P.runOn;if(!P.runOn)P.wasS=false;
  const tac0=P.tac;P.tac=P.sprint&&P.tacOn&&(P.tacE-=dt/4.8)>0?1:0;if(P.tacE<=0)P.tacOn=false;if(!P.tac)P.tacE=Math.min(1,P.tacE+dt/5);if(P.tac&&!tac0){jolt([0,-.55,-1.1],[-.30,0,.12]);play('foley',{v:.55})}
  let spd=P.prone?1.32:P.sprint?(P.tac?8.5:6.9):P.cr?2.6:4.9;if(W_.cur==='knife')spd*=1.05;spd*=lerp(1,.62,P.ads);if(iz<0)spd*=.84;if(P.plate>0)spd*=.84;if(PORT&&P.p.y<SEA-.05){spd*=.6;if(sp>1&&Math.random()<dt*26)PN.add(V3(p.x+rand(-.3,.3),SEA+.03,p.z+rand(-.3,.3)),V3(v.x*.3+rand(-1,1),rand(.8,2.4),v.z*.3+rand(-1,1)),{life:.6,s0:.03,s1:.09,c:[.85,.95,1],a:.5,g:9})}P.lag=Math.max(0,P.lag-dt);if(P.lag>0)spd*=.62;P.sp=spd>P.sp?Math.min(spd,Math.max(P.sp,Math.min(4.2,spd))+9*dt):damp(P.sp,spd,11,dt);if(!il)P.sp=Math.min(P.sp,3.4);
  if(P.slide>0){P.slide-=dt;const k=1-clamp(P.slide/P.slideT,0,1),s=P.slideV*lerp(1,.36,Math.pow(k,1.7));
@@ -297,8 +327,9 @@ function updPlayer(dt){const p=P.p,v=P.v;const zoom=lerp(1,W_.cur==='smg'?(P.opt
   const drift=s-.40*Math.max(0,want.x*P.slideD.x+want.z*P.slideD.z);
   v.x=damp(v.x,P.slideD.x*drift+want.x*1.5,10,dt);v.z=damp(v.z,P.slideD.z*drift+want.z*1.5,10,dt);
   if(Math.random()<dt*55)PN.add(V3(p.x+rand(-.25,.25),p.y+.05,p.z+rand(-.25,.25)),V3(v.x*.35+rand(-1,1),rand(.3,1.6),v.z*.35+rand(-1,1)),{life:rand(.5,1.2),s0:.12,s1:rand(.5,1.1),c:DC.dirt,a:.26,drag:2.6});if(Math.random()<dt*30)PN.add(V3(p.x,p.y+.04,p.z),V3(v.x*.7+rand(-2,2),rand(1,3),v.z*.7+rand(-2,2)),{life:.7,s0:rand(.012,.03),s1:.01,c:[.26,.19,.12],a:1.5,g:10,chip:1,floor:p.y+.01});if(P.slide<=0){P.cr=!!P.stanceHold||!(P.runOn&&iz>.3);jolt([0,1.2,.5],[-.22,0,-.75]);gunJolt([0,-.5,.2],[-1.2,0,-1.4])}}
+ else if(P.dive)stepDive(dt,want);
  else if(HK.st!==3){const tx_=want.x*P.sp-v.x,tz=want.z*P.sp-v.z,l=Math.hypot(tx_,tz),a=(P.ground?(il?44:34):8.5)*dt;if(l<=a||l<1e-4){v.x+=tx_;v.z+=tz}else{const e=Math.max(a,P.ground?l*(1-Math.exp(-6*dt)):0)/l;v.x+=tx_*e;v.z+=tz*e}}
- if(HK.st===3)hookPull(dt,want);if(!P.prone&&E.Space&&P.mode==='walk'&&!tryMantle()){if(P.ground||P.air<.12){if(P.cr&&P.slide<=0){P.cr=false}else{v.y=6.3;P.ground=false;P.air=1;if(P.slide>0){P.slide=0;P.cr=false;v.x*=.95;v.z*=.95}play('foley',{v:.7});footstep(.7);jolt([0,-.7,0],[.45,0,rand(-.15,.15)]);gunJolt([0,-.6,0],[-1.4,0,.6])}}}
+ if(HK.st===3)hookPull(dt,want);if(!P.prone&&!P.dive&&E.Space&&P.mode==='walk'&&!tryMantle()){if(P.ground||P.air<.12){if(P.cr&&P.slide<=0){P.cr=false}else{v.y=6.3;P.ground=false;P.air=1;if(P.slide>0){P.slide=0;P.cr=false;v.x*=.95;v.z*=.95}play('foley',{v:.7});footstep(.7);jolt([0,-.7,0],[.45,0,rand(-.15,.15)]);gunJolt([0,-.6,0],[-1.4,0,.6])}}}
  if(P.mode==='mantle')return;v.y-=19.5*dt;const x0=p.x,z0=p.z,g0=gY(x0,z0);autoDoor(dt);moveAx('x',v.x*dt);moveAx('z',v.z*dt);if(PORT){const g1=gY(p.x,p.z);if(g1<-2.45&&g1<g0){p.x=x0;p.z=z0;v.x=v.z=0}}{const o=Math.hypot(p.x/1.25,p.z);if(o>OUT){P.oob=(P.oob||0)+dt;msg('RETURN TO THE COMBAT AREA',.3);if(P.oob>5){P.oob=4.2;gasHurt(12)}if(o>OUT+22){p.x=x0;p.z=z0}}else P.oob=0}const vy=v.y,wasG=P.ground,py=p.y;
  const hitY=bodySweep(p,PR_,P.h,0,vy*dt,0);
  P.ground=false;
@@ -319,6 +350,30 @@ function updPlayer(dt){const p=P.p,v=P.v;const zoom=lerp(1,W_.cur==='smg'?(P.opt
  P.roll=damp(P.roll,(P.slide>0?.07+.075*P.slide/(P.slideT||.88):0)-ix*(P.sprint?.026:.014),8,dt);
  P.hurtT+=dt;if(P.hurtT>5&&P.hp<100)P.hp=Math.min(100,P.hp+34*dt);
 }
+/* Раненый ползёт медленно, смотрит по сторонам и не стреляет. Пока его лечат или
+   он смотрит за другом, остаётся на месте. Позу со стороны рисует ветка 'down' в enemy.js. */
+function crawlWounded(dt,want){
+ const p=P.p,v=P.v,still=P.deadT<.7||WATCH.on||healed()||G.done;
+ const beat=.55+.45*Math.sin(P.gp*2),sp=still?0:.95*beat;
+ v.x=damp(v.x,want.x*sp,9,dt);v.z=damp(v.z,want.z*sp,9,dt);
+ P.h=hits(p,PR_,1.1)?PRONE_H:1.1;
+ const x0=p.x,z0=p.z;
+ moveAx('x',v.x*dt);moveAx('z',v.z*dt);
+ if(Math.hypot(p.x/1.25,p.z)>OUT||PORT&&gY(p.x,p.z)<-2.2&&gY(x0,z0)>=-2.2){p.x=x0;p.z=z0}
+ v.y-=19.5*dt;
+ const hit=bodySweep(p,PR_,P.h,0,v.y*dt,0);
+ P.ground=false;
+ if(hit){if(v.y<0){p.y=hit.c.b.y+.001;P.ground=true}v.y=0}else p.y+=v.y*dt;
+ const g=gY(p.x,p.z);if(p.y<=g){p.y=g;P.ground=true;v.y=0}
+ P.step=damp(P.step,0,13,dt);
+ const s=Math.hypot(v.x,v.z),at=P.gp;
+ if(!still&&il_(want)){P.gp+=dt*2.9;if(Math.floor(at/Math.PI)!==Math.floor(P.gp/Math.PI)){play('crawl',{v:.30,r:rand(.93,1.07),rv:.03});footstep(.07);jolt([0,-.28,0],[-.05,0,rand(-.12,.12)])}}
+ if(s>.2&&Math.random()<dt*1.6)DEC.blood.add(V3(p.x+rand(-.2,.2),p.y+.01,p.z+rand(-.2,.2)),V3(0,1,0),rand(.3,.6),v.clone(),5+(rand()*2|0));
+ P.eye=damp(P.eye,.43,6,dt);
+ P.roll=damp(P.roll,P.deadT<.6?.55:.07*Math.sin(P.gp),P.deadT<.6?5:4,dt);
+ P.run=damp(P.run,0,6,dt);P.tacK=damp(P.tacK,0,6,dt);P.hurtT+=dt
+}
+const il_=w=>w.x*w.x+w.z*w.z>.01;
 /* --- ОРУЖИЕ --- */
 const GUNS={smg:{n:'KARST NIGHTFALL',mag:40,rpm:925,auto:1,dmg:27,sight:.082,hip:[.074,-.112,-.235,.015,.055,-.035],ads:[0,-.082,-.205],adsT:.20,rec:[.0062,.0030],kick:.017,rel:2.05,relE:2.65,mode:'AUTO',spread:.030},
  pistol:{n:'VANTA 9MM',mag:13,rpm:360,auto:0,dmg:38,sight:.0262,hip:[.078,-.088,-.285,.02,.06,-.05],ads:[0,-.0262,-.594],adsT:.155,rec:[.019,.0038],kick:.012,rel:1.48,relE:1.94,mode:'SEMI',spread:.021},
@@ -613,7 +668,7 @@ function boom(p,by=P){if(by===P)netEv('boom',{p:rv3(p)});play('boom',{v:1.7,pos:
  for(const e of EN){if(!e.on)continue;const c=e.j.chest.clone(),l=c.distanceTo(p);if(l<7.5){const d=V3().subVectors(c,p).normalize();d.y+=.5;if(e.st==='dead'){for(const k in e.j)e.vj[k].addScaledVector(d,-(1-l/7.5)*.2)}else if(by===P&&los(src,c))damageEnemy(e,(1-l/7.5)*260,'boom',c,d)}}
  const l=eyeP().distanceTo(p);if(l<7&&(by===P||!by||foe(by,P))&&los(src,eyeP()))hurt((1-l/7)*130,p,by,'boom')}
 /* удар прикладом, рукоятью или ножом: рывок к цели, стоп-кадр при попадании, отдача в руки и камеру */
-function meleeTgt(r){const f=V3(0,0,-1).applyQuaternion(cam.quaternion),o=eyeP();let b=null,bk=.72;for(const e of EN){if(!e.on||e.st==='dead'||!foe(P,e))continue;const c=e.st==='down'?e.j.pelvis:e.j.chest,d=V3().subVectors(c,o),l=d.length();if(l>r)continue;const k=d.divideScalar(l).dot(f)+(l<1.2?.2:0);if(k>bk&&los(o,c)){bk=k;b={e,c,d,l}}}return b}
+function meleeTgt(r){const f=V3(0,0,-1).applyQuaternion(cam.quaternion),o=eyeP();let b=null,bk=.72;for(const e of EN){if(!e.on||e.st==='dead'||!foe(P,e))continue;const low=e.st==='down'||e.proneK>.5,c=e.st==='down'?e.j.pelvis:e.j.chest,d=V3().subVectors(c,o),l=d.length();if(l>r)continue;d.divideScalar(l);let k=d.dot(f);if(low){const h=Math.hypot(d.x,d.z)*Math.hypot(f.x,f.z);if(h>1e-3)k=Math.max(k,(d.x*f.x+d.z*f.z)/h-.04)}if(l<1.2)k+=.2;if(k>bk&&los(o,c)){bk=k;b={e,c,d,l}}}return b}
 function strike(pairAttempt=false){const w=W_;w.knife=MEL;w.mh=0;w.mhit=0;w.rel=0;P.ads=0;const t=meleeTgt(3.6);play('swing',{v:pairAttempt?.24:.44,rv:.04});if(!pairAttempt)play('knife',{v:.55,r:.86});if(w.cur==='knife')jolt([.10,.05,-.9],[.12,-.85,.55]);else jolt([-.04,.025,-.32],[-.105,.125,.12]);if(t&&!P.prone){P.lunge={e:t.e,t:.19};P.runOn=P.runOn&&t.l>2}}
 function melee(){const w=W_,f=V3(0,0,-1).applyQuaternion(cam.quaternion),t=meleeTgt(2.55),kn=w.cur==='knife';P.lunge=null;if(kn)jolt([-.25,-.25,3.4],[-.55,1.9,-1.5]);else jolt([-.05,.015,.36],[.44,-.29,-.19]);
  if(t){const e=t.e,back=V3(-Math.sin(e.yaw),0,-Math.cos(e.yaw)).dot(V3(t.d.x,0,t.d.z).normalize())>.35;w.mhit=1;const p=t.c.clone().addScaledVector(t.d,-.12);p.y+=.12;G.hs=.095;G.rb=1;P.trauma=Math.min(1,P.trauma+.62);play('thud',{v:1.25,rv:.05});play('flesh',{v:.9,r:.8});play(kn?'knife':'crack',{v:.85,r:.9});if(kn)jolt([rand(-.4,.4),.7,-2.6],[1.1,-2.0,1.7]);else jolt([.016,.16,-.81],[.35,-.21,.06]);gunJolt([.5,.35,2.4],[2.2,-2.4,-2.8]);

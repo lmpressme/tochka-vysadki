@@ -73,7 +73,7 @@ function fieldEvent(q,k,d){
    const b=BOX[d.i];
    if(!b||b.o||!q.e||q.e.st!=='hunt'||q.e.p.distanceTo(b.p)>4||!primaryIds.includes(d.first))return;
    const n=q.boxIndex||0;
-   const gun=n<primaryIds.length||b.items.includes('smg')?primaryIds[(primaryIds.indexOf(d.first)+n)%primaryIds.length]:null;
+   const gun=primaryIds[(primaryIds.indexOf(d.first)+n)%primaryIds.length];
    q.boxIndex=n+1;openBox(b,true,gun);netEv('box',{i:d.i,gun,owner:q.id})
   }else if(k==='wantGun'){
    const l=fieldGun(d.uid);

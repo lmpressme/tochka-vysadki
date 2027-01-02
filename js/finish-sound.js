@@ -16,7 +16,7 @@ const FINSND=(()=>{
  ];
  const playing=new Set();
  function init(){
-  for(const [key,takes] of Object.entries(window.ACTION_PCM)){
+  for(const [key,takes] of Object.entries(window.ACTION_PCM||{})){
    REAL[key]=1;
    BUF[key]=takes.map(str=>{
     const pcm=new Int16Array(b64(str).buffer);

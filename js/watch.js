@@ -3,18 +3,34 @@
    смотрим. Свои оружие, прицел и положение сохраняются и возвращаются в stop(). */
 const WATCH_OPT=['iron','ring','holo','px','long'];
 const healed=()=>P.mode==='dead'&&!!P.rvBy&&G.t-P.rvBy.at<.7;
-const WATCH={on:false,rig:true,t:null,own:null,p:null,w:null,gun:'',rise:0,
+const WATCH={on:false,rig:true,pick:null,t:null,own:null,p:null,w:null,gun:'',rise:0,
  // состояние прицела едет в свободных битах того же числа, что и внешность
  bits(){return (P.ads>.5?1<<27:0)|(Math.max(0,WATCH_OPT.indexOf(P.opt))<<28)},
  target(){
-  const live=e=>e&&e.on&&e.st!=='dead',L=EN.filter(live);
+  const L=this.list();
   if(P.mode==='spec'){
-   if(!live(P.sp_))P.sp_=L.find(e=>e.net&&e.team&&e.team===P.team)||L.find(e=>e.net)||L[0]||null;
+   if(!L.includes(P.sp_))P.sp_=L.find(e=>e.net&&e.team&&e.team===P.team)||L[0]||null;
    return P.sp_
   }
-  if(P.mode!=='dead'||!squad()||P.deadT<2.1||healed()||G.done)return null;
-  const M=mates().map(q=>q.e).filter(live);
-  return M.includes(this.t)?this.t:M.sort((a,b)=>d2(a.p,P.p)-d2(b.p,P.p))[0]||null
+  if(!P.wound||P.mode!=='dead'||healed()||G.done||!L.includes(this.pick))this.pick=null;
+  return this.pick
+ },
+ // Погибший листает всех живых, сначала людей. Раненый листает друзей и себя.
+ list(){
+  const live=e=>e&&e.on&&e.st!=='dead';
+  if(P.mode==='dead')return P.wound?mates().map(q=>q.e).filter(live).sort((a,b)=>a.id-b.id):[];
+  return EN.filter(live).sort((a,b)=>(b.net?1:0)-(a.net?1:0)||a.id-b.id)
+ },
+ next(d){
+  const L=this.list();if(!L.length)return;
+  if(P.mode==='spec'){P.sp_=L[(Math.max(0,L.indexOf(P.sp_))+d+L.length)%L.length];return}
+  const A=[null,...L];this.pick=A[(A.indexOf(this.pick)+d+A.length)%A.length]
+ },
+ input(){
+  if(G.state!=='play'||!(P.mode==='spec'||P.mode==='dead'&&P.wound&&P.deadT>.7&&!healed()))return;
+  const spec=P.mode==='spec';
+  if(E.M0||spec&&(E.KeyD||E.ArrowRight))this.next(1);
+  else if(E.M2||spec&&(E.KeyA||E.ArrowLeft))this.next(-1)
  },
  start(t){
   this.stop();this.on=true;this.t=t;this.gun='';
@@ -39,6 +55,7 @@ const WATCH={on:false,rig:true,t:null,own:null,p:null,w:null,gun:'',rise:0,
   setOptic(opt)
  },
  view(dt){
+  this.input();
   const t=this.target();
   if(!t){this.stop();this.getUp(dt);updView(dt);return}
   if(this.t!==t||!this.on)this.start(t);
@@ -47,6 +64,8 @@ const WATCH={on:false,rig:true,t:null,own:null,p:null,w:null,gun:'',rise:0,
   const S=this.p,w=this.w,g=GUNS[w.cur],sp=t.spd||0,s=t.net&&NET.peers.get(t.net)?.s,hunt=t.st==='hunt';
   const sprint=hunt&&!t.prone?clamp((sp-3)/2.6,0,1)*(1-sm(t.aimK||0)):0,sliding=t.sliding||t.slideK>.35;
   const aim=hunt&&w.rel<=0&&(s?!!(s[5]&(1<<27)):(t.aimK||0)>.6&&sp<2.6);
+  S.dive=hunt?t.dive:null;
+  w.knife=hunt&&!FIN.locked(t)?t.knifePose||0:0;
   S.p=t.p;S.yaw=t.yaw;S.pitch=damp(S.pitch,clamp(t.aimP||0,-1.5,1.5),20,dt);
   S.ads=clamp(S.ads+(aim?dt:-dt)/(g.adsT||.2),0,1);S.run=damp(S.run,sprint,8,dt);
   if(t.mv)S.v.copy(t.mv).multiplyScalar(sp);else S.v.set(0,0,0);
@@ -80,16 +99,19 @@ const WATCH={on:false,rig:true,t:null,own:null,p:null,w:null,gun:'',rise:0,
  }
 };
 /* --- зелёный круг с плюсом: виден и тому, кто лечит, и тому, кого лечат --- */
-let healEl=null,watchEl=null;
+let healDim=null,healEl=null,watchEl=null,fateEl=null,keysEl=null;
 function drawHeal(){
  if(!healEl){
   healEl=document.createElement('div');healEl.id='heal';healEl.hidden=true;
-  healEl.innerHTML='<svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fill" cx="60" cy="60" r="50" pathLength="100"/><path d="M60 38v44M38 60h44"/></svg><b></b>';
+  healEl.innerHTML='<svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fill" cx="60" cy="60" r="50" pathLength="100"/><path class="cross" d="M49 31h22v18h18v22H71v18H49V71H31V49h18z"/><path class="beat" d="M22 60h26l5-13 9 27 6-14h30"/></svg><b></b>';
   watchEl=document.createElement('div');watchEl.id='watchName';watchEl.hidden=true;
-  $('hud').after(healEl,watchEl)
+  fateEl=document.createElement('div');fateEl.id='fate';fateEl.hidden=true;fateEl.innerHTML='<strong></strong><span></span>';
+  keysEl=document.createElement('div');keysEl.id='fateKeys';keysEl.hidden=true;
+  healDim=document.createElement('div');healDim.id='healDim';$('hud').before(healDim);
+  $('hud').after(healEl,watchEl,fateEl,keysEl)
  }
  const mine=healed(),q=P.mode==='walk'&&P.rvq,on=mine||!!q;
- if(healEl.hidden===on)healEl.hidden=!on;
+ if(healEl.hidden===on){healEl.hidden=!on;healDim.classList.toggle('on',on)}
  $('hud').classList.toggle('reviving',on);
  if(on){
   const t=mine?P.rvBy.t+(G.t-P.rvBy.at):P.rvT;
@@ -99,7 +121,24 @@ function drawHeal(){
   if(b.textContent!==s)b.textContent=s
  }
  const w=WATCH.on&&WATCH.t;watchEl.hidden=!w;$('hud').classList.toggle('watching',!!w);
- if(w&&watchEl.textContent!==w.name)watchEl.textContent=w.name
+ if(w&&watchEl.textContent!==w.name)watchEl.textContent=w.name;
+ drawFate(mine)
+}
+/* --- гибель: сразу видно, что случилось и кто это сделал, затем остаются подсказки --- */
+function drawFate(heal){
+ const st=fighterState(),out=st==='wounded'||st==='dead',set=(e,s)=>{if(e.textContent!==s)e.textContent=s};
+ const big=out&&!G.done&&!heal&&!WATCH.on&&(st==='dead'||P.deadT<2.6);
+ if(fateEl.hidden===big)fateEl.hidden=!big;
+ fateEl.classList.toggle('wound',st==='wounded');
+ if(big){set(fateEl.firstChild,st==='wounded'?'YOU ARE DOWN':'YOU WERE KILLED');set(fateEl.lastChild,P.fate?'BY '+P.fate:'')}
+ $('hud').classList.toggle('fallen',out&&!WATCH.on);
+ const many=st==='watching'?WATCH.list().length>1:st==='wounded'&&!heal&&WATCH.list().length>0;
+ const show=!G.done&&(many||st==='wounded'&&!heal);
+ if(keysEl.hidden===show)keysEl.hidden=!show;
+ if(show){
+  const a=keyName('M0'),b=keyName('M2'),wasd=['KeyW','KeyA','KeyS','KeyD'].map(k=>keyName(k)).join(' ');
+  set(keysEl,WATCH.on?a+' / '+b+'   SWITCH PLAYER':(wasd+'   CRAWL')+(many?'     '+a+'   WATCH A FRIEND':''))
+ }
 }
 /* --- друзья по команде над своим ником: номер, имя, броня и здоровье --- */
 let matesEl=null;const mateRows=[];

@@ -1,12 +1,11 @@
-// Оба назначения используют один жест. Время удержания отсчитываем независимо
-// от замедления при попаданиях. На паузе и при потере фокуса жест отменяется.
-const STANCE_SECONDS=2,PRONE_H=.56,PRONE_EYE=.426;
+// C — присесть и подкат, X — лечь и встать, на бегу — бросок на землю.
+const PRONE_H=.56,PRONE_EYE=.426;
 function cancelStanceInput(){
  P.stanceHold=null;
  for(const code of ['Stance','KeyC'])K[code]=E[code]=0;
 }
 function resetStance(){
- cancelStanceInput();P.prone=false;P.proneK=0;P.crawlPhase=0;P.lowBlocked=0;
+ cancelStanceInput();endDive();P.prone=false;P.proneK=0;P.crawlPhase=0;P.lowBlocked=0;
 }
 function changeStance(prone,crouch){
  const before=P.prone;
@@ -15,6 +14,7 @@ function changeStance(prone,crouch){
   if(!crouch&&P.prone&&!hits(P.p,PR_,1.15))return changeStance(false,true);
   P.lowBlocked=.95;return false;
  }
+ if(!prone)endDive();
  P.lowBlocked=0;P.prone=prone;P.cr=prone||crouch;P.autoCr=false;P.slide=0;
  P.runOn=P.tacOn=P.sprint=P.wasS=false;P.tac=0;P.lunge=null;
  if(before!==prone){
@@ -36,35 +36,102 @@ function beginCrouch(sp){
   P.trauma=Math.min(1,P.trauma+.185)
  }else changeStance(false,true);
 }
+/* Бросок на землю с разбега. Состояния по порядку:
+   'start' — разгон, последний толчок ногами;
+   'fly'   — полёт, корпус уже вытянут вперёд;
+   'land'  — удар о землю и короткое скольжение;
+   'lie'   — лежит, дальше обычное положение лёжа (P.prone).
+   Свой боец: P.dive={phase,t,dir}. Чужой: e.dive с теми же полями, приходит событием 'dive'. */
+const DIVE={start:.09,speed:7.9,lift:2.75,land:.42};
+function divePhase(phase){
+ const d=P.dive;if(!d)return;
+ d.phase=phase;d.t=0;
+ netEv('dive',{s:phase,a:+Math.atan2(d.dir.x,d.dir.z).toFixed(2)});
+ if(phase==='lie')P.dive=null
+}
+function endDive(){if(P.dive)divePhase('lie')}
+function beginDive(sp){
+ const v=P.v;
+ P.dive={phase:'',t:0,dir:V3(v.x,0,v.z).normalize(),speed:clamp(sp*1.06,DIVE.speed,9)};
+ P.slide=0;P.ads=0;P.lunge=null;divePhase('start');
+ play('foley',{v:.8,r:.9});gunJolt([.1,.5,.4],[1.1,-.2,1.2])
+}
+function stepDive(dt,want){
+ const d=P.dive,v=P.v;d.t+=dt;
+ let s=d.speed;
+ if(d.phase==='start'&&d.t>=DIVE.start){
+  if(!changeStance(true,true)){endDive();return}
+  divePhase('fly');v.y=DIVE.lift;P.ground=false;P.air=.2;
+  jolt([0,.5,1.1],[.55,0,rand(-.2,.2)])
+ }else if(d.phase==='fly'&&(P.ground&&d.t>.05||d.t>1.6)){
+  divePhase('land');
+  play('thud',{v:.75,r:.72});play('foley',{v:.9,r:.74});
+  jolt([0,-2.3,1.1],[-.5,0,rand(-.5,.5)]);gunJolt([.2,-.8,.5],[-1.5,.3,1.4]);
+  P.trauma=Math.min(1,P.trauma+.3);diveDust(P.p,d.dir,1)
+ }
+ if(d.phase==='land'){
+  const k=clamp(d.t/DIVE.land,0,1);s=d.speed*.62*(1-k)*(1-k);
+  if(Math.random()<dt*40*(1-k))diveDust(P.p,d.dir,.12);
+  if(k>=1){P.sp=.6;divePhase('lie');return}
+ }
+ v.x=damp(v.x,d.dir.x*s+want.x*.5,14,dt);v.z=damp(v.z,d.dir.z*s+want.z*.5,14,dt);P.sp=Math.min(P.sp,1.32)
+}
+function diveDust(p,d,k){
+ // Две дорожки от опор и редкие частицы грунта. Не заслоняем середину экрана.
+ const wet=PORT&&p.y<SEA+.08,inside=inHouse(p.x,p.z);
+ const tone=wet?[.60,.76,.83]:inside||PORT?DC.concrete:DC.dirt;
+ const burst=k>.5;
+ for(let i=0,n=burst?Math.round(20*k):2;i<n;i++){
+  const side=i%2?1:-1,across=side*rand(.20,.46),ahead=burst?rand(.09,.71):rand(-.28,.12);
+  const src=V3(p.x+d.x*ahead-d.z*across,p.y+.039,p.z+d.z*ahead+d.x*across);
+  const s=side*rand(.33,1.62),v=d.clone().multiplyScalar(rand(.5,2.25)).add(V3(-d.z*s,rand(.27,.84),d.x*s));
+  const grit=burst&&i%3===0;
+  if(burst&&!grit){
+   // Крупные мягкие клубы по краям и мелкая крошка у самой земли.
+   const tint=wet?tone:inside||PORT?[.39,.365,.335]:[.56,.396,.242];
+   FXW.add({p:src,v,life:rand(.46,.83),s0:.135,s1:rand(.54,.97),c:tint,a:rand(.42,.68),
+    g:.15,drag:2.45,floor:p.y+.02,w:rand(-.83,.83),fi:24,st:rand(.56,.85)});
+   continue
+  }
+  PN.add(src,v,{life:grit?.43:rand(.34,.71),s0:grit?.025:.088,s1:grit?.01:rand(.37,.72),
+   c:grit?[.19,.13,.088]:tone,a:grit?1.21:.21,g:grit?6.1:.24,chip:grit?1:0,drag:grit?1:2.9,floor:p.y+.015})
+ }
+}
+// Тот же бросок у другого игрока. Высота и скорость приходят с обычными координатами.
+function remoteDive(e,d){
+ if(!e||!e.on||!['start','fly','land','lie'].includes(d.s))return;
+ if(d.s==='lie'){e.dive=null;return}
+ e.dive={phase:d.s,t:0,dir:V3(Math.sin(+d.a||0),0,Math.cos(+d.a||0))};
+ if(d.s==='land'&&e.d<40){play('thud',{v:.6,r:.72,pos:e.p.clone(),max:30});play('foley',{v:.7,r:.74,pos:e.p.clone(),max:30});diveDust(e.p,e.dive.dir,.8)}
+}
 function updateStance(dt,sp){
  P.lowBlocked=Math.max(0,(P.lowBlocked||0)-dt);
  if(HK.st){P.stanceHold=null;return}
  const key=E.KeyC?'KeyC':E.Stance?'Stance':null;
- if(key&&!P.stanceHold&&G.state==='play'){
-  P.stanceHold={key,start:performance.now(),age:0,done:false,
-   from:P.prone?'prone':P.slide>0?'slide':P.cr?'crouch':'stand'}
- }
+ if(key&&!P.stanceHold&&!P.dive&&G.state==='play')P.stanceHold={key,start:performance.now(),started:false};
  const g=P.stanceHold;
  if(g){
   const released=!K[g.key];
-  g.age=Math.max((performance.now()-g.start)*.001,g.age+(released?0:dt));
   // Пауза в начале нажатия модификатора оставляет системные сочетания свободными.
-  const wait=g.key==='Stance'&&/^(Meta|Control)/.test(BIND.Stance)?.16:0;
-  if(!g.started&&(released||g.age>=wait)){
+  const wait=g.key==='Stance'&&/^(Meta|Control)/.test(BIND.Stance)?160:0;
+  if(!g.started&&(released||performance.now()-g.start>=wait)){
    g.started=true;
-   if(g.from==='stand')beginCrouch(sp);
-   if(g.from==='slide')changeStance(false,true)
+   if(P.prone||P.slide>0)changeStance(false,true);
+   else if(P.cr)changeStance(false,false);
+   else beginCrouch(sp)
   }
-  if(!g.done&&g.age+1e-7>=STANCE_SECONDS&&P.ground){
-   g.done=true;if(!P.prone)changeStance(true,true)
-  }
-  if(released){
-   if(!g.done&&g.from==='prone')changeStance(false,true);
-   if(!g.done&&g.from==='crouch')changeStance(false,false);
-   P.stanceHold=null
+  if(released)P.stanceHold=null
+ }
+ if(E.Prone){
+  E.Prone=0;
+  if(P.dive);
+  else if(P.prone)changeStance(false,false);
+  else if(P.ground){
+   if(P.slide<=0&&(P.sprint||P.run>.5)&&sp>5)beginDive(sp);
+   else changeStance(true,true)
   }
  }
- if(P.prone&&(E.Space||E.ShiftLeft||E.ShiftRight)){
+ if(P.prone&&!P.dive&&(E.Space||E.ShiftLeft||E.ShiftRight)){
   P.stanceHold=null;
   changeStance(false,false);E.Space=0
  }
@@ -73,7 +140,7 @@ function updateStance(dt,sp){
 function stanceHeight(dt){
  P.slideCd-=dt;
  P.proneK=clamp(P.proneK+(P.prone?dt/.31:-dt/.34),0,1);
- let h=P.slide>0?.95:P.prone?lerp(1.15,PRONE_H,sm(P.proneK)):P.cr?1.15:1.8;
+ let h=P.dive?.phase==='start'?1.15:P.slide>0?.95:P.prone?lerp(1.15,PRONE_H,sm(P.proneK)):P.cr?1.15:1.8;
  if(P.autoCr&&!P.prone&&!hits(P.p,PR_,1.8)){P.cr=P.autoCr=false;h=1.8}
  if(h<=P.h||!hits(P.p,PR_,h))P.h=h;
  else if(P.h<1.5)P.cr=true;
@@ -87,7 +154,7 @@ function stanceEye(dt){
 function crawlStep(dt,sp){
  const at=P.crawlPhase||0;P.crawlPhase=at+dt*Math.min(sp,1.5)*Math.PI/.61;
  if(Math.floor(at/Math.PI)!==Math.floor(P.crawlPhase/Math.PI)){
-  play('foley',{r:rand(.72,.93),v:.31,rv:.04});footstep(.105)
+  play('crawl',{v:.26,r:rand(.93,1.07),rv:.03});footstep(.07)
  }
 }
 // Модель касаний с ящиками и гранатами также опускается вместе с игроком.

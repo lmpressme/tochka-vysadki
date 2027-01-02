@@ -89,12 +89,12 @@ const DECK=(()=>{
    <div class="dPrompt"><kbd id="dShortcut">↵</kbd><span id="dAction">Начать матч</span></div>
    <div class="rotateNote">${icon('drag')}Повернуть бойца</div>
    <button class="dOptions" data-to="set">${icon('config')}Настройки</button>
-   <div class="location">${icon('keys')}<span><span id="dPlace"></span><em>${freightMark} · 2.4.2</em></span></div>
+   <div class="location">${icon('keys')}<span><span id="dPlace"></span><em>${freightMark} · 2.4.4</em></span></div>
   </footer>`;
  menu.append(main);
  const screenButton=$('fullScreen');
  if(screenButton)main.querySelector('.dBrand').append(screenButton);
- for(let j=1;j<=2;j++)menu.style.setProperty('--world'+j,'url("'+PANORAMA['aerial'+j]+'")');
+ for(let j=1;j<=2;j++)if(PANORAMA['aerial'+j])menu.style.setProperty('--world'+j,'url("'+PANORAMA['aerial'+j]+'")');
  menu.style.setProperty('--view','url("'+PANORAMA['base'+MAPID]+'")');
  const show=(name)=>{
   if(screen==='actor'&&name!=='actor')stopVoice();

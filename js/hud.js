@@ -109,7 +109,7 @@ const CARDS=[];function buildCard(){const mk=f=>{const c=document.createElement(
  +`<i id="slotBar"></i><i id="slotRank">${IC.dia}</i><img id="wi1" style="right:${X(1874)}px;top:1026px;width:98px"><img id="wi2" style="right:${X(1851)}px;top:1029px;width:46px"><div id="slotMods">${Array.from({length:6},()=>'<i></i>').join('')}</div>`
  +RT_(1784,1097,22,'sec')+`<img id="wi3" style="right:${X(1880)}px;top:1088px;width:42px"><img id="wi4" style="right:${X(1870)}px;top:1090px;width:22px">`+`<i class="ic" style="right:${X(1929)-13}px;top:1073px;width:26px;height:26px"><svg viewBox="0 0 26 26"><path d="M1 1l8 8M25 1l-8 8M1 25l8-8M25 25l-8-8" stroke="#fffc" stroke-width="2"/></svg></i>`
  +RI(2010,1038,50,13,'knife')+RL(2039,1028,1.5,22,'background:#fff6')+RI(1993,1083,13,20,'frag')+RI(2016,1083,13,20,'frag')+RC(2004,1108,23,'fr')+`<i class="key" data-k="KeyG" style="right:${X(2004)-11}px;top:1127px">G</i>`+`<div id="hkI" style="right:${X(1960)-20}px;top:1066px">${IC.hook}<span id="hkN"></span><span class="hkBar"></span><i class="key" data-k="KeyZ">Z</i></div>`+'</div>';
- $('hud').innerHTML=`<div class="g" id="gL">${L}<div id="stance" hidden><svg viewBox="0 0 60 24" fill="currentColor"><circle cx="43" cy="6.2" r="4.8"/><path d="M1 16l17-4 5-3 13-2 6 6 7-1 1 4-11 2-6-4-14 3-16 3zM46 8h13v2H46zM0 22h58v1H0z"/></svg><span id="stanceName"></span><i></i></div></div><div class="g" id="gC">${M_}</div><div class="g" id="gR">${R_}</div><div id="act"></div><div id="wm"></div><div id="fmap"><canvas id="fmc" width="900" height="900"></canvas></div>`;
+ $('hud').innerHTML=`<div class="g" id="gL">${L}<div id="stance" hidden><svg viewBox="0 0 60 24" fill="currentColor"><circle cx="43" cy="6.2" r="4.8"/><path d="M1 16l17-4 5-3 13-2 6 6 7-1 1 4-11 2-6-4-14 3-16 3zM46 8h13v2H46zM0 22h58v1H0z"/></svg><span id="stanceName"></span></div></div><div class="g" id="gC">${M_}</div><div class="g" id="gR">${R_}</div><div id="act"></div><div id="wm"></div><div id="fmap"><canvas id="fmc" width="900" height="900"></canvas></div>`;
  // На более узких экранах нижние элементы остаются у края, прицел — по оси ствола.
  for(const e of document.querySelectorAll('#hud .g>*'))if(parseFloat(e.style.top)>975)e.classList.add('hudBottom');
 }
@@ -447,14 +447,9 @@ g.globalAlpha=1;g.shadowBlur=0;g.strokeStyle='#fffc';g.lineWidth=2;g.beginPath()
  const cf=MD===MODES.ctf,s=Math.max(0,cf?600-G.time|0:Math.ceil(ZN.left));
  const h=$('hud'),stage=plane?'plane':air?'air':'ground';
  if(h.dataset.stage!==stage)h.dataset.stage=stage;
- const stance=$('stance'),hold=P.stanceHold;
- const loading=!!hold&&!hold.done&&!P.prone&&hold.age>.23;
- stance.hidden=P.mode!=='walk'||!(P.prone||loading||P.lowBlocked>0);
- if(!stance.hidden){
-  stance.classList.toggle('holding',loading);
-  tx('stanceName',P.lowBlocked>0?'NO ROOM':loading?keyName(hold.key)+'  HOLD':'PRONE');
-  if(loading)stance.style.setProperty('--held',Math.min(1,hold.age/STANCE_SECONDS));
- }
+ const stance=$('stance');
+ stance.hidden=P.mode!=='walk'||!(P.prone||P.lowBlocked>0);
+ if(!stance.hidden)tx('stanceName',P.lowBlocked>0?'NO ROOM':'PRONE');
  h.classList.toggle('armoring',P.plate>0);h.classList.toggle('inCar',P.mode==='car');
  h.classList.toggle('armorLow',P.plates>0&&P.ar<100&&P.mode==='walk');
  h.classList.toggle('earlyFall',P.mode==='fall'&&P.alt>120);
@@ -541,4 +536,4 @@ function zoneDraw(g,q,k){
 /* метки в мире: флаги и свои */
 const WMK=new Map();function mark(id,p,h,html,col,edge){let e=WMK.get(id);if(!e||!e.isConnected){e=document.createElement('div');$('wm').append(e);WMK.set(id,e)}e._u=G.t;const v=V3(p.x,p.y+h,p.z).project(cam),bh=v.z>1;let x=v.x,y=v.y;if(bh){x=-x;y=-Math.abs(y)-1}if(!edge&&(bh||Math.abs(x)>1||Math.abs(y)>1)){e.style.opacity=0;return}x=clamp(x,-.92,.92);y=clamp(y,-.80,.80);e.style.cssText=`left:${50+x*50}%;top:${50-y*50}%;color:${col};opacity:1`;if(e._h!==html){e._h=html;e.innerHTML=html}}
 function marks(){const m=p=>Math.round(p.distanceTo(cam.position))+' m';if(MD===MODES.ctf)for(const t of[1,2]){const f=FL[t];if(f.by===P){const h=FL[P.team];mark('home',h.home,2.9,`<b>⌂</b><span>${m(h.home)}</span>`,TCS[P.team],1);continue}const my=t===P.team;mark('f'+t,f.p,2.9,`<b>⚑</b><span>${f.st===1?(my?'KILL ':'ESCORT '):f.st===2?'DROPPED ':my?'DEFEND ':'TAKE '}${m(f.p)}</span>`,TCS[t],1)}
- for(const e of EN)if(e.on&&e.st!=='dead'&&!foe(P,e)&&(e.net||e.d<60))mark('e'+e.id,e.p,2.15-(e.proneK||0)*1.25,e.net?`<b>▾</b><span>${e.name}</span>`:'<b>▾</b>','#6db6ff',e.net);for(const q of fallen())mark('d'+q.id,V3(q.s[0],q.s[1],q.s[2]),.9,`<b>✚</b><span>${q.name} ${Math.round(Math.hypot(q.s[0]-P.p.x,q.s[2]-P.p.z))} m</span>`,'#ffb02e',1);for(const[k,e]of WMK)if(e._u!==G.t){e.remove();WMK.delete(k)}}
+ for(const e of EN)if(e.on&&e.st!=='dead'&&!(e.net&&e.st==='down')&&!(WATCH.on&&WATCH.t===e)&&!foe(P,e)&&(e.net||e.d<60))mark('e'+e.id,e.p,2.15-(e.proneK||0)*1.25,e.net?`<b>▾</b><span>${e.name}</span>`:'<b>▾</b>','#6db6ff',e.net);for(const q of fallen())mark('d'+q.id,V3(q.s[0],q.s[1],q.s[2]),.9,`<b>✚</b><span>${q.name} ${Math.round(Math.hypot(q.s[0]-P.p.x,q.s[2]-P.p.z))} m</span>`,'#ffb02e',1);for(const[k,e]of WMK)if(e._u!==G.t){e.remove();WMK.delete(k)}}

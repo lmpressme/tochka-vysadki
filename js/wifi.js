@@ -56,10 +56,29 @@ const WIFI=(()=>{
    $('wifiEmpty').hidden=!!nearby.size
   },1300)
  }
+ const inMatch=()=>NET.live()&&G.state!=='end'||G.state==='play'||G.state==='pause';
+ // Из открытой комнаты тоже можно перейти к другому способу игры. Пустая
+ // закрывается сразу, а если в ней есть друзья, нужно второе нажатие.
+ let sure=0;
  function select(lan){
-  if(busy||NET.on)return;
+  if(busy)return;
+  if(NET.on){
+   if(local===lan||inMatch())return;
+   if(NET.peers.size&&performance.now()>sure){
+    sure=performance.now()+6000;
+    status('В комнате есть друзья. Нажми ещё раз, чтобы '+(NET.host&&local?'закрыть её':'выйти из неё')+' и перейти '+(lan?'на Wi-Fi.':'на интернет.'));$('nErr').scrollIntoView({block:'nearest'});return
+   }
+   sure=0;leave()
+  }
   if(local!==lan)$('nJoin').value='';
   local=lan;status('');render()
+ }
+ // «Назад» из комнаты без друзей возвращает к выбору Wi-Fi или интернета.
+ const backToChoice=()=>NET.on&&!NET.peers.size&&!inMatch()&&G.state==='menu';
+ function back(){
+  if(busy)return;
+  if(!backToChoice())return setPage();
+  leave();status('');render();$('bck3').focus({preventScroll:true})
  }
  function botTrack(n){
   $('sBots').style.setProperty('--room-fill',100*n/Number($('sBots').max)+'%')
@@ -69,7 +88,8 @@ const WIFI=(()=>{
   const pill=document.querySelector('#deck .dLan');
   if(pill)pill.textContent=local?'Wi-Fi':'Интернет';
   botTrack(inRoom&&!NET.host&&NET.cfg?NET.cfg.bots:SET.bots);
-  $('wifiTabs').hidden=inRoom;
+  $('wifiTabs').hidden=inRoom&&inMatch();
+  $('bck3').textContent=inRoom&&!backToChoice()?'В главное меню':'Назад';
   $('wifiTabs').querySelectorAll('button').forEach(b=>{
    b.setAttribute('aria-pressed',String(local===(b.id==='wifiTab')));b.disabled=busy
   });
@@ -220,7 +240,7 @@ const WIFI=(()=>{
   $('nLink').onclick=$('wifiCopy').onclick=copy;
   $('nOut').onclick=leave;render();
  }
- return {init,render,browse,channel,connected,clear,invite,restoreRoom,local:()=>local,
+ return {init,render,back,browse,channel,connected,clear,invite,restoreRoom,local:()=>local,
   boot(){const c=query.get('room');if(c||paramsLocal)restoreRoom(c?.toUpperCase())},
   sync(q,room){if(room&&local)q.set('wifi','1');else q.delete('wifi');if(room&&!local&&web)q.set('p2p','1');else q.delete('p2p')}
  };

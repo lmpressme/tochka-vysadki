@@ -299,9 +299,6 @@
 #stance[hidden]{display:none}
 #stance>svg{width:45px;height:24px;flex:none;filter:drop-shadow(0 1px 2px #000)}
 #stance>span{white-space:nowrap}
-#stance>i{display:none}
-#stance.holding>i{display:block;position:absolute;width:100%;height:3px;bottom:0;left:0;background:#ffffff4a}
-#stance.holding>i:before{content:"";display:block;height:3px;background:#f8cd54;transform-origin:left;transform:scaleX(var(--held))}
 
 #weaponHud[data-grade=LEGENDARY] {--rare:#fac064}
 
@@ -332,15 +329,29 @@
 #heal,#watchName {position:fixed;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
  font-family:"Share Tech Mono",Menlo,monospace;color:#f3fff4;text-shadow:0 1px 3px #000c}
 #heal[hidden],#watchName[hidden],body:not(.play) :is(#heal,#watchName) {display:none}
-#heal.mine {background:#7d858633;backdrop-filter:grayscale(.35)}
+#heal.mine {backdrop-filter:grayscale(.35)}
+#healDim {position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 50%,#0003 0,#0004 45%,#0006 100%);opacity:0;transition:opacity .45s ease-out}
+#healDim.on {opacity:1;transition-duration:.3s}
+body:not(.play) #healDim {opacity:0;transition:none}
 #heal svg {width:clamp(74px,13vh,150px);height:auto;fill:none;stroke-linecap:round;filter:drop-shadow(0 1px 4px #0009)}
-#heal .bg {fill:#0b1a1070;stroke:#ffffff40;stroke-width:8}
-#heal .fill {stroke:#46e06a;stroke-width:8;stroke-dasharray:100;stroke-dashoffset:var(--k);stroke-linecap:butt;transform:rotate(-90deg);transform-origin:50% 50%}
-#heal path {stroke:#46e06a;stroke-width:11}
+#heal .bg {fill:none;stroke:#646c69;stroke-width:7}
+#heal .fill {stroke:#1c8541;stroke-width:7;stroke-dasharray:100;stroke-dashoffset:var(--k);stroke-linecap:butt;transform:rotate(-90deg);transform-origin:50% 50%}
+#heal path {stroke:#1c8541;stroke-width:2.9;stroke-linejoin:round}
 #heal b {position:absolute;top:calc(50% + clamp(46px,8.2vh,96px));font-weight:400;font-size:clamp(12px,1.75vh,21px)}
-#hud.reviving :is(#ch,#hkT,#hint,#tip,#act),#hud.watching :is(#weaponHud,#plateMeter,#hint,#tip,#act,#hkT,#ch) {visibility:hidden}
+#hud.reviving :is(#ch,#hkT,#hint,#tip,#act),#hud.watching :is(#weaponHud,#plateMeter,#hint,#act,#hkT,#ch),#hud.fallen :is(#weaponHud,#plateMeter,#hint,#act,#hkT,#ch,#stance) {visibility:hidden}
 #watchName {inset:auto 0 9vh;font-size:clamp(13px,2vh,24px)}
 #watchName::before {content:"SPECTATING";font-size:.68em;opacity:.75;letter-spacing:.12em}
+
+#fate,#fateKeys {position:fixed;z-index:4;pointer-events:none;font-family:"Share Tech Mono",Menlo,monospace;text-align:center;color:#fff;text-shadow:0 1px 4px #000d}
+#fate[hidden],#fateKeys[hidden],body:not(.play) :is(#fate,#fateKeys) {display:none}
+#fate {inset:0;display:flex;flex-direction:column;align-items:center;padding-top:25vh;box-sizing:border-box;
+ background:radial-gradient(ellipse at 50% 46%,transparent 22%,#5c0705a6 100%);backdrop-filter:grayscale(.8) brightness(.8);animation:fateIn .22s ease-out}
+#fate.wound {background:radial-gradient(ellipse at 50% 46%,transparent 34%,#5c070580 100%);backdrop-filter:grayscale(.45)}
+#fate strong {font-weight:400;font-size:clamp(30px,7.4vh,88px);line-height:1;letter-spacing:.06em;color:#ff5a48;padding:.16em .7em;background:linear-gradient(90deg,transparent,#000a 20% 80%,transparent)}
+#fate span {margin-top:.7em;font-size:clamp(15px,2.8vh,34px);letter-spacing:.05em}
+#fateKeys {left:0;right:0;bottom:5vh;font-size:clamp(12px,1.8vh,21px);white-space:pre;opacity:.9}
+@keyframes fateIn {from {opacity:0;transform:scale(1.05)}}
+@media (prefers-reduced-motion:reduce) {#fate {animation:none}}
 
 /* Друзья по команде стоят над своим ником. */
 #mates {left:52px;bottom:187px;width:200px;display:flex;flex-direction:column-reverse;gap:9px}
