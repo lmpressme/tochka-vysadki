@@ -77,14 +77,14 @@ const WIFI=(()=>{
  const backToChoice=()=>NET.on&&!NET.peers.size&&!inMatch()&&G.state==='menu';
  function back(){
   if(busy)return;
-  if(!backToChoice())return setPage();
+  if(!backToChoice())return setPage(STORYMENU.on()&&G.state==='menu'?'camp':'');
   leave();status('');render();$('bck3').focus({preventScroll:true})
  }
  function botTrack(n){
   $('sBots').style.setProperty('--room-fill',100*n/Number($('sBots').max)+'%')
  }
  function render(){
-  const inRoom=NET.on;
+  const inRoom=NET.on;STORYMENU.render();
   const pill=document.querySelector('#deck .dLan');
   if(pill)pill.textContent=local?'Wi-Fi':'Интернет';
   botTrack(inRoom&&!NET.host&&NET.cfg?NET.cfg.bots:SET.bots);

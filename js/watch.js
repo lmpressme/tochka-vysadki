@@ -36,7 +36,7 @@ const WATCH={on:false,rig:true,pick:null,t:null,own:null,p:null,w:null,gun:'',ri
   this.stop();this.on=true;this.t=t;this.gun='';
   this.own={smg:{...GUNS.smg},opt:P.opt,yaw:P.yaw,pitch:P.pitch,kit:SET.kit};
   this.p={gp:0,run:0,tacK:0,ads:0,eye:1.66,step:0,v:V3(),ground:true,air:0,slide:0,slideT:.88,roll:0,cr:false,proneK:0,crawlPhase:0,plate:0,pitch:t.aimP||0,trauma:0,mode:'walk'};
-  this.w={cur:'smg',next:null,ammo:{smg:30,pistol:12},rel:0,empty:false,sw:0,fireT:9,rn:0,fl:0,fd:0,knife:0,gren:0,bash:0,bolt:0,slide:0,cycleWait:0};
+  this.w={cur:'smg',next:null,ammo:{smg:30,pistol:12},rel:0,empty:false,p90Next:50,sw:0,fireT:9,rn:0,fl:0,fd:0,knife:0,gren:0,bash:0,bolt:0,slide:0,cycleWait:0,cast:null,spent:null,feedCount:0,feedDone:0};
   this.kick=t.kick||0;this.rl=0;t.rl=0;
   if(t.kit&&t.kit!==SET.kit){SET.kit=t.kit;setKit();SET.kit=this.own.kit}
  },
@@ -50,7 +50,8 @@ const WATCH={on:false,rig:true,pick:null,t:null,own:null,p:null,w:null,gun:'',ri
   const opt=id==='pistol'?'iron':s&&(s[5]>>>28)<WATCH_OPT.length&&s[5]>>>28?WATCH_OPT[s[5]>>>28]:g?.sniper?'long':'iron';
   if(this.gun===id+opt)return;
   if(this.id!==id||!this.gun)this.w.sw=0;
-  this.gun=id+opt;this.id=id;this.w.cur=id==='pistol'?'pistol':'smg';this.w.rel=0;this.w.bolt=0;
+  this.gun=id+opt;this.id=id;this.w.cur=id==='pistol'?'pistol':'smg';this.w.rel=0;this.w.bolt=0;this.w.empty=false;this.w.feedCount=0;
+  if(id==='karst')this.w.ammo.smg=t.p90Left??g.mag;
   if(g){Object.assign(GUNS.smg,{sniper:false,adsSpread:.0009},g);applyPrimaryLook(id)}
   setOptic(opt)
  },
@@ -74,15 +75,26 @@ const WATCH={on:false,rig:true,pick:null,t:null,own:null,p:null,w:null,gun:'',ri
   S.eye=damp(S.eye,t.st==='down'?.47:lerp(sliding?.76:lerp(1.66,1.05,t.crouch||0),PRONE_EYE,sm(S.proneK)),14,dt);
   if(!sliding&&sp>.4)S.gp+=sp*dt/lerp(1.25,1.95,S.run)*Math.PI;
   // выстрел и перезарядка видны по событиям бойца
+  if(g.id==='karst'&&!w.rel&&t.p90Left!=null)w.ammo.smg=t.p90Left;
   w.fireT+=dt;w.fl=Math.max(0,w.fl-dt);w.sw=Math.min(1,w.sw+dt/.28);
   if((t.kick||0)>this.kick+.12){
-   const a=lerp(1,.45,S.ads);w.fireT=0;w.fl=.05;w.fd=0;w.rel=0;w.bolt=g.sniper?1:0;
+   const a=lerp(1,.45,S.ads);w.fireT=0;w.empty=false;w.fl=.05;w.fd=0;w.rel=0;w.bolt=g.sniper?1:0;
+   if(g.id==='karst')w.ammo.smg=t.p90Left??Math.max(0,w.ammo.smg-1);
    spr.pv.z+=g.kick*62*a;spr.pv.y+=g.kick*11*a;spr.rv.x+=1.3*a*(g.auto?1:2);spr.rv.z+=rand(-1.5,1.5)*a
   }
   this.kick=t.kick||0;
   if(w.bolt&&w.fireT*g.rpm/60>=1)w.bolt=0;
-  const rl=t.rl||t.reloadLeft>0;if(rl&&!this.rl&&w.rel<=0)w.rel=1e-4;this.rl=rl;t.rl=0;
-  if(w.rel>0&&(w.rel+=dt/(g.rel||2))>=1)w.rel=0;
+  const rl=t.rl||t.reloadLeft>0;if(rl&&!this.rl&&w.rel<=0){w.rel=1e-4;if(g.id==='karst'){
+   const e=t.loadView?.id===g.id?t.loadView:null;
+   w.empty=e?.empty??true;w.ammo.smg=e?.n??0;w.p90Next=e?.amount??g.mag;t.loadView=null
+  }else if(BoltRig.uses(g.id)){const load=t.loadView?.id===g.id?t.loadView:null;
+   w.bolt=0;w.empty=load?.empty??(t.reloadLeft>0);
+   w.feedCount=load?.n??(t.net?1:g.mag);t.loadView=null}}this.rl=rl;t.rl=0;
+  if(w.rel>0){
+   w.rel+=dt/((BoltRig.uses(g.id)||g.id==='karst')&&w.empty?g.relE:g.rel||2);
+   if(g.id==='karst'&&w.rel>=P90Motion.clip(w).put)w.ammo.smg=w.p90Next;
+   if(w.rel>=1)w.rel=0
+  }
   this.rig=hunt;t.g.visible=false;
   // подставляем чужое состояние только на время расчёта кадра рук
   const p0={},w0={...W_};for(const k in S)p0[k]=P[k];

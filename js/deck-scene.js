@@ -96,7 +96,7 @@ function makeDeckStage(){
   id=SET.primary;
   if(!cache[id]){
    const m=cache[id]=makePickupGun(id);
-   m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.envMapIntensity=.58;o.receiveShadow=o.castShadow=true}});
+   m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(o.material.userData.m4Finish)o.material.onBeforeCompile=m4Finish;o.material.envMapIntensity=.58;o.receiveShadow=o.castShadow=true}});
   }
   e.gun.clear();e.gun.add(cache[id]);
   hands.equip(e.gun,id);fitNeeded=true;
@@ -118,7 +118,7 @@ function makeDeckStage(){
   const dir=V3(-Math.sin(angle),-(heavy?.212:.157)+.009*breath,-Math.cos(angle)).normalize();
   // Опора приклада у правого плеча. Небольшой ход всего оружия при дыхании.
   const grip=j.chest.clone().add(V3(.150,heavy?.01:.003,heavy?-.161:-.134))
-   .addScaledVector(dir,(heavy?.414:.28)*size);
+   .addScaledVector(dir,(heavy?.414:id==='m4'?.337:id==='karst'?.311:.28)*size);
   gunAt(e,grip,dir,V3(.055,1,0));
   for(const side of ['L','R']){
    const sign=side==='R'?1:-1;
@@ -354,7 +354,7 @@ function lobbyHands(s){
  }
  // Use the vertex weights from first-person gloves, including each finger joint.
  // Freeze the pose in gun space once per weapon instead of animating two rigs.
- function bake(grip,h){
+ function bake(grip,h,compact){
   const a=ARM[h],palm=a.hand.clone(true),fore=a.fore.clone(false);
   const root=new T.Group();root.add(palm,fore);
   palm.position.copy(grip.p);palm.quaternion.copy(grip.q).multiply(a.qh);
@@ -386,6 +386,12 @@ function lobbyHands(s){
      const weight=sw.getComponent(i,k);if(!weight)continue;
      q.addScaledVector(d.copy(v).applyMatrix4(matrices[si.getComponent(i,k)]),weight)
     }
+    // Draw fingers together at the two grip apertures, preserving the wrist seam.
+    if(compact){
+     const t=clamp((h==='L'?-q.z-.063:.046-q.z)/.049,0,1),f=t*t*(3-2*t);
+     if(h==='L'){q.y-=(q.y+.084)*.32*f;q.z-=.003*f}
+     else{q.y-=(q.y+.075)*.16*f;q.x-=.002*f}
+    }
     p.setXYZ(i,q.x,q.y,q.z)
    }
    geo.deleteAttribute('skinIndex');geo.deleteAttribute('skinWeight');
@@ -401,12 +407,10 @@ function lobbyHands(s){
         right:HQ([0.0399,-0.0363,0.1398],[0.3789,0.4219,-0.6047,0.5593],[-31.3,-63.7,-4.7,-15.1,-57,-51.5,-35.2,-61,-43.5,-50.1,-67.3,-35.7,-77.5,-58.7,-28.9,17.4,9.2])},
  awp:{left:HQ([-0.0662,-0.0316,-0.1503],[0.9677,0.0031,-0.249,-0.0387],[-18.2,6.1,-33,-15.4,-63.3,-42.8,-38.3,-66.3,-20.3,-59.8,-50.6,-15.8,-62.6,-65.6,-15.5,-4.4,-3.3]),
         right:HQ([0.0354,-0.1108,0.1142],[0.5286,0.5067,-0.5033,0.4589],[-31.3,-14.1,5.4,-19.4,-68.6,-48.5,-28.5,-58.3,-48.7,-55.8,-60.1,-35.3,-68.1,-51.9,-34.5,37.9,6.7])},
- m4:{left:HQ([-0.0613,-0.0309,-0.1794],[0.9647,0.0538,-0.2561,-0.0299],[-31,-4.9,-20.8,-7.3,-62.4,-31.1,-35.1,-57,-23.2,-49.5,-49.4,-24.1,-60.9,-44.5,-19.3,-8.9,-7.4]),
-        right:HQ([0.0019,-0.103,0.132],[0.5349,0.4171,-0.4422,0.5868],[-13,-15.8,2.2,-32.9,-60.3,-46.1,-41.2,-70.1,-50,-47,-74.1,-44.3,-61.1,-81.8,-38.9,17.5,6.1])},
+ m4:{left:cp_(LEFT_GRIPS.m4),right:cp_(M4Motion.right)},
  mp5:{left:HQ([-0.0613,-0.0422,-0.1628],[0.9852,0.1482,-0.0803,0.0322],[-19,-16.8,-34,-54.3,-46.8,-27.9,-65.2,-46.6,-28.1,-70.9,-40.5,-30.8,-66.4,-44.3,-16.1,-15.5,-8.5]),
         right:HQ([0.0123,-0.1013,0.1279],[0.5442,0.4346,-0.4563,0.5538],[-16.7,-18.4,2.8,-43.5,-52.5,-50.3,-49.2,-66,-53.2,-57.4,-70.5,-45,-55.6,-73.4,-40.7,17.4,5.1])},
- karst:{left:cp_(LEFT_GRIPS.karst),
-        right:HQ([0.0019,-0.103,0.132],[0.5349,0.4171,-0.4422,0.5868],[-13,-15.8,2.2,-32.9,-60.3,-46.1,-41.2,-70.1,-50,-47,-74.1,-44.3,-61.1,-81.8,-38.9,17.5,6.1])},
+ karst:{left:cp_(LEFT_GRIPS.karst),right:cp_(P90Motion.right)},
  };
  // A soft fold at the inside of the sleeve clears the stock. Fit once on
  // changing weapons, always from the uncompressed pose in the bind space.
@@ -453,9 +457,9 @@ function lobbyHands(s){
  }
  const api={dress,seat,pose:null,equip(group,id){
   if(!models.has(id)){
-   const size={karst:1.245,mp5:1.23,m4:1.195,kar98:1.12,awp:1.155}[id];
+   const size={karst:1.196,mp5:1.23,m4:1.096,kar98:1.12,awp:1.155}[id];
    const {left,right}=poses[id];
-   const mesh=new T.Group();mesh.add(bake(left,'L'),bake(right,'R'));
+   const mesh=new T.Group();mesh.add(bake(left,'L',id==='karst'),bake(right,'R',id==='karst'));
    models.set(id,{size,left,right,mesh})
   }
   api.pose=models.get(id);group.scale.setScalar(api.pose.size);group.add(api.pose.mesh)

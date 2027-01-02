@@ -1,7 +1,8 @@
 /* Детали первой площадки. Все изменения локальны для уже загруженной сцены.
    Единственная точка входа — после сборки дома, до первого кадра. */
-function buildSetDressing() {
-  if (PORT) return;
+function buildSetDressing(ctx={scene,W,WORLD,addCol,port:PORT}) {
+  const {scene,W,WORLD,addCol}=ctx;
+  if (ctx.port) return;
   let seed = 912761;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const geo = {};

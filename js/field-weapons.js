@@ -84,7 +84,7 @@ function fieldEvent(q,k,d){
    const at=q.exchange;
    if(!at||at.uid!==d.uid||!gunIdOk(d.id))return;
    q.exchange=null;
-   dropSwapped({id:d.id,n:clamp(d.n|0,0,firearm(d.id).mag+1),
+   dropSwapped({id:d.id,n:clamp(d.n|0,0,maxLoaded(d.id)),
     opt:Object.hasOwn(OPTS,d.opt)?d.opt:null,ready:G.t+clamp(+d.wait||0,0,4)},at)
   }
   return

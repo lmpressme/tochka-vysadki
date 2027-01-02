@@ -65,7 +65,7 @@ const ACTION_POSE=(()=>{
    showArm('L',mixP(HP([-.05,-.22,-.18],[.54,.76,-.35],[-.33,.28,.98],'relax',EL),VP.lowL,out));
    return
   }
-  const grip=inGun(GP[W_.cur].R);
+  const grip=inGun(W_.cur==='smg'?weaponGrip(primaryLook,'R'):GP[W_.cur].R);
   const hand=mixP(grip,wrist,blend);
   extra??=tool(rig);
   extra.visible=k>=.078&&k<.814;
@@ -135,7 +135,7 @@ const ACTION_POSE=(()=>{
   gunG.position.lerp(V3(long?.212:.20,-.161-.046*air-.017*shock,long?-.368:-.322),weight);
   gunG.quaternion.slerp(knife?rotation(.38,-.65,-.97):rotation(-.16+.16*air+.11*shock,.50+.17*air,-.68-.28*air),weight);
   gunG.updateMatrix();
-  const right=inGun(GP[W_.cur].R);right.e=V3(.34,-.42,.1);
+  const right=inGun(W_.cur==='smg'?weaponGrip(primaryLook,'R'):GP[W_.cur].R);right.e=V3(.34,-.42,.1);
   const palm=HP([-.236-.043*brace,-.178+.038*air-.056*brace,-.318-.191*air+.097*brace],
     [.055,-.46+.33*brace,-1],[-.12,.96,-.2],'flat',[-.36-.09*brace,-.386,.04]);
   palm.c=FC.relax.map((v,i)=>lerp(v,FC.open[i],air));

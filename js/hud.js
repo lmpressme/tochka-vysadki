@@ -25,9 +25,10 @@ const GSIL={};function silhouette(names,w,h,col='#fff'){const tri=[];let a=[1e9,
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),s=Math.min(w/(b[0]-a[0]),h/(b[1]-a[1]))*.97,ox=(w-(b[0]-a[0])*s)/2,oy=(h-(b[1]-a[1])*s)/2;g.fillStyle=g.strokeStyle=col;g.lineWidth=.7;for(const t of tri){g.beginPath();for(let k=0;k<3;k++)g.lineTo(ox+(t[k*2]-a[0])*s,h-oy-(t[k*2+1]-a[1])*s);g.closePath();g.fill();g.stroke()}return c.toDataURL()}
 function buildIcons(){
  MAP=buildTopography();
- GSIL.smg=silhouette(['smg_lo','smgmag_lo','smgiron_lo'],330,150);
+
  GSIL.pistol=silhouette(['pistol_frame','pistol_slide','pistol_mag'],150,100);
  const outline=d=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 55"><path fill="white" fill-rule="evenodd" d="'+d+'"/></svg>');
+ GSIL.smg=GSIL.karst=outline('M2 21H9L12 19H20V11H17V8H53V12H48L56 16H112L117 20H126V48H116L87 36H71L61 44H25L18 27H9V26H2ZM24 11V16H44L40 11ZM29 25L32 35Q38 41 41 34V27ZM47 26Q44 29 47 34H56Q60 30 55 26Z');
  GSIL.mp5=outline('M2 18h5v-2h6l1-6h4v5h12v-3h3v2h34v-3h5v3h9l4 5h25l9-5h5v27h-5l-8-14H85v3h-7l-3 12H65l4-13H56l-6 3q0 8 4 15l-9 3q-5-8-5-20V26H22l-6-3H2ZM57 24v4h10v-4z');
  GSIL.awp=outline('M1 19h8v1h32l5-2h10v-2h6v2h15v-2h7v2h14l5-3h15v2h7v23h-5l-4-5h-15l-4-5h-6l-3 9h-6l2-9h-9v7H64v-7H41l-4-6H9v1H1ZM53 7l11 3h16l6-2h8v7h-9l-6-2H62l-9 3ZM69 8h7v4h-7ZM94 24l8 6h12l-4-6Z');
  GSIL.kar98=outline('M0 20h9v-4h3v4h32v-2h12v-3h5v3h14v-3h5v3h7v5l15-1h21v16h-4L94 29h-8l-8 5H66v-6L9 25v-2H0ZM48 10l9 1h21l7-1v5H48ZM66 9h4v3h-4ZM69 28v4h7l3-4Z');

@@ -165,7 +165,7 @@ const BODY_MOTION=(()=>{
     u:U.clone().multiplyScalar(1-reach).addScaledVector(f,.48+.52*reach)};
    const sh=at(.215*side-.03*impact,cy-.029*side-.03*impact,cz-.045*side);
    j['sh'+h].copy(sh);
-   const grip=(pistol?GP.pistol:GP.smg)[h];
+   const grip=weaponGrip(e.primary,h);
    const hand=left?at(-.315-.066*impact,.847-.765*fly+.109*lift,.511+.12*lift-.157*fly-.214*settle):
     grip.p.clone().applyQuaternion(e.gun.quaternion).add(e.gun.position);
    j['ha'+h].copy(hand);

@@ -10,7 +10,7 @@ const DECK=(()=>{
  const faceOption=()=>SET.mask?SET.maskColor:'none';
  const lang=k=>k==='ru'?'Русский':'Чеченский';
  const guns={
-  karst:['KARST Nightfall','Пистолет-пулемёт'],mp5:['MP5','Пистолет-пулемёт'],
+  karst:['P90','Пистолет-пулемёт'],mp5:['MP5','Пистолет-пулемёт'],
   m4:['M4A1','Штурмовая винтовка'],awp:['AWP','Снайперская винтовка'],kar98:['Kar98k','Снайперская винтовка']
  };
  const main=document.createElement('div');main.id='deck';
@@ -50,7 +50,7 @@ const DECK=(()=>{
     ${b('mode','br','<span><b>Королевская битва</b><small>Ищи снаряжение и уходи от зоны. Останься в живых последним.</small></span>')}
     ${b('mode','ctf','<span><b>Захват флага</b><small>Доставь флаг на базу трижды. Броня восстанавливается сама.</small></span>')}
     <div class="dMap" role="group" aria-label="Карта">${b('map','1','<b>Горный двор</b>'+check)}${b('map','2','<b>Порт</b>'+check)}</div>
-    <div id="flagKit" class="flagKit" role="group" aria-label="Оружие на весь матч" hidden>${Object.keys(guns).map(k=>b('gun',k,k==='karst'?'KARST':guns[k][0])).join('')}</div>
+    <div id="flagKit" class="flagKit" role="group" aria-label="Оружие на весь матч" hidden>${Object.keys(guns).map(k=>b('gun',k,guns[k][0])).join('')}</div>
     <label class="dBots" for="dCount"><span>Боты</span><input type="range" id="dCount" min="0" max="30" step="1"><output for="dCount" id="dValue"></output></label>
    </section>
    <section class="dPage" data-panel="gun">
@@ -89,7 +89,7 @@ const DECK=(()=>{
    <div class="dPrompt"><kbd id="dShortcut">↵</kbd><span id="dAction">Начать матч</span></div>
    <div class="rotateNote">${icon('drag')}Повернуть бойца</div>
    <button class="dOptions" data-to="set">${icon('config')}Настройки</button>
-   <div class="location">${icon('keys')}<span><span id="dPlace"></span><em>${freightMark} · 2.4.4</em></span></div>
+   <div class="location">${icon('keys')}<span><span id="dPlace"></span><em>${freightMark} · 2.4.9</em></span></div>
   </footer>`;
  menu.append(main);
  const screenButton=$('fullScreen');
@@ -220,7 +220,7 @@ const DECK=(()=>{
   stage.render(dt)
  }
  function navigate(q){
-  if(q==='set'||q==='net'){stopVoice();setPage(q);return}
+  if(q==='set'||q==='net'){stopVoice();if(q==='net')STORYMENU.duo(false);setPage(q);return}
   if(menu.dataset.p)setPage('',0);
   show(q)
  }

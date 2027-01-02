@@ -1,7 +1,7 @@
 /* ===== СВЯЗЬ МЕЖДУ БРАУЗЕРАМИ БЕЗ СВОЕГО СЕРВЕРА =====
    Игроки соединяются напрямую (WebRTC). Чтобы найти друг друга, браузеры обмениваются адресами через два открытых сервера сообщений (MQTT);
-   адреса зашифрованы кодом комнаты, сама игра и голос через эти серверы не идут. Комнату держит вкладка хозяина, снаружи объект ведёт себя как обычный WebSocket */
-const ICE_={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}]};
+   адреса зашифрованы кодом комнаты. Если сети не пускают напрямую, через эти же серверы идёт и сама игра, тоже зашифрованная; голос так не передаётся. Комнату держит вкладка хозяина, снаружи объект ведёт себя как обычный WebSocket */
+const ICE_={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 const P2P=(()=>{
 const MQ=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],MAX=8;
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>'abcdefghijklmnopqrstuvwxyz0123456789'[v%36]).join('');
@@ -33,8 +33,28 @@ function link(sig,h){const pc=new RTCPeerConnection(ICE_),l={pc,ok:false,dead:fa
   close(){if(l.dead)return;l.dead=true;try{pc.close()}catch{}h.close&&h.close()}};
  pc.onicecandidate=e=>{if(e.candidate&&l.sent)sig('C',{sid:h.sid,c:e.candidate.toJSON()})};pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')l.close()};
  l.r.onopen=()=>{l.ok=true;h.open&&h.open()};l.r.onclose=()=>l.close();l.r.onmessage=l.u.onmessage=e=>{if(typeof e.data==='string'&&e.data.length<3e5)h.msg(e.data)};return l}
+/* --- запасной путь: сети не пускают напрямую, игра идёт через серверы встречи ---
+   Серверы открытые: один режет больше 10 сообщений в секунду, другой иногда замирает. Поэтому всё за 110 мс уходит одной пачкой
+   сразу через оба, дубли отбрасываются. События нумеруются и повторяются до подтверждения, положения бойцов — нет. */
+function relay(b,dst,h){const now=()=>performance.now(),l={relay:true,ok:false,dead:false};
+ let out=[],fast=[],seq=0,next=1,pn=0,got=0,ack=false,last=0,heard=now(),off=null,offT=0,due=0,tick=null;const held=new Map();
+ const flush=()=>{if(l.dead||!l.ok)return;const t=now();if(t-heard>15000){l.close();return}
+  const r=[];let size=0;for(const m of out){if(t-m.at<1100)continue;if(size>6e4)break;m.at=t;size+=m.s.length;r.push([m.n,m.t,m.s])}
+  if(!r.length&&!fast.length&&!ack&&t-last<1500)return;last=t;ack=false;b.send(dst,'D',{sid:h.sid,n:++pn,t:t|0,a:next-1,r,u:fast});fast=[]};
+ const play=(t,s)=>{const q=now(),at=document.hidden?q:Math.max(q,due,Math.min(t+off+60,q+400));due=at;if(at-q<2)h.msg(s);else setTimeout(()=>{if(!l.dead)h.msg(s)},at-q)};
+ l.send=s=>{if(l.dead)return;const t=now()|0,f=/^(?:\d+\|)?\["([sb])",/.exec(s);
+  if(f){if(f[1]==='b')fast=fast.filter(m=>!/^(?:\d+\|)?\["b"/.test(m[1]));fast.push([t,s]);if(fast.length>24)fast.shift()}
+  else{out.push({n:++seq,t,s,at:-1e9});if(s[0]==='!')flush()}};
+ l.start=()=>{if(l.ok||l.dead)return;l.ok=true;heard=now();tick=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),110)'])));tick.onmessage=flush;h.open&&h.open()};
+ l.recv=p=>{if(l.dead)return;l.start();const q=heard=now(),d=q-p.t;off=off===null?d:Math.min(d,off+(q-offT)*.002);offT=q;
+  out=out.filter(m=>m.n>p.a);const L=[];
+  for(const[n,t,s]of p.r){ack=true;if(n>=next&&held.size<4000)held.set(n,[t,s])}
+  while(held.has(next)){L.push(held.get(next));held.delete(next++)}
+  if(p.n>got){got=p.n;L.push(...p.u)}
+  L.sort((x,y)=>x[0]-y[0]);for(const[t,s]of L)if(typeof s==='string')play(t,s)};
+ l.close=()=>{if(l.dead)return;flush();l.dead=true;if(tick)tick.terminate();h.close&&h.close()};return l}
 /* --- комната: те же правила, что в server.js --- */
-const cleanCfg=o=>({mode:o&&o.mode==='ctf'?'ctf':'br',map:o&&o.map===2?2:1,bots:Math.max(0,Math.min(30,(o&&o.bots)|0)),ff:o&&o.ff?1:0});
+const cleanCfg=o=>({mode:o&&['ctf','story'].includes(o.mode)?o.mode:'br',map:o?.mode==='story'?3:o&&o.map===2?2:1,bots:Math.max(0,Math.min(30,(o&&o.bots)|0)),ff:o&&o.ff?1:0});
 function mkRoom(code,cfg){const r={code,c:new Map(),cfg:cleanCfg(cfg),n:0,play:null,ts:0,host:0},J=o=>'!'+JSON.stringify(o),all=(o,no)=>{for(const x of r.c.values())if(x!==no)x.send(J(o))};
  r.msg=(c,s)=>{if(s[0]==='!'){let m;try{m=JSON.parse(s.slice(1))}catch{return}ctl(c,m);return}if(!c.id)return;if(s[0]==='@'){const i=s.indexOf('|'),t=r.c.get(+s.slice(1,i));if(t)t.send(c.id+'|'+s.slice(i+1));return}for(const x of r.c.values())if(x!==c)x.send(c.id+'|'+s)};
  function ctl(c,m){if(m.t==='join'){if(c.id)return;if(r.c.size>=MAX){c.send(J({t:'no',m:'Комната заполнена'}));return}c.id=++r.n;let nm=String(m.name||'PLAYER').replace(/[<>&"]/g,'').slice(0,14);if([...r.c.values()].some(x=>x.name===nm))nm=nm.slice(0,12)+'_'+c.id;c.name=nm;const peers=[...r.c.values()].map(x=>({id:x.id,name:x.name}));r.c.set(c.id,c);if(c.me)r.host=c.id;c.send(J({t:'hi',id:c.id,room:code,host:r.host,cfg:r.cfg,peers,ips:[],play:r.play,el:r.play?(Date.now()-r.ts)/1000:0}));all({t:'in',p:{id:c.id,name:c.name}},c);return}
@@ -52,17 +72,23 @@ function host(code,cfg){const w=sock(),room=mkRoom(code,cfg),L=new Map();ss('tv_
   async sig(src,type,p){try{if(type==='O'){const old=L.get(src);if(old&&old.sid===p.sid){if(old.ans&&!old.ok)b.send(src,'A',old.ans());return}if(old)drop(src,old);if(L.size>=MAX*2)return;
     const l=link((t,q)=>b.send(src,t,q),{sid:p.sid,msg:s=>room.msg(l.c,s),close:()=>drop(src,l)});l.sid=p.sid;l.c={id:0,send:s=>l.send(s),bye:()=>setTimeout(()=>l.close(),50)};L.set(src,l);
     await l.desc({type:'offer',sdp:p.sdp});await l.pc.setLocalDescription(await l.pc.createAnswer());await gathered(l.pc);l.sent=true;l.ans=()=>({sid:p.sid,sdp:l.pc.localDescription.sdp});b.send(src,'A',l.ans());setTimeout(()=>{if(!l.ok)drop(src,l)},30000)}
-   else if(type==='C'){const l=L.get(src);if(l&&l.sid===p.sid)l.ice(p.c)}}catch(e){console.warn('p2p',e.message)}}});
+   else if(type==='C'){const l=L.get(src);if(l&&l.sid===p.sid&&!l.relay)l.ice(p.c)}
+   else if(type==='R'){const old=L.get(src);if(!old||old.sid!==p.sid){if(old)drop(src,old);if(L.size>=MAX*2)return;
+    const l=relay(b,src,{sid:p.sid,msg:s=>room.msg(l.c,s),close:()=>drop(src,l)});l.sid=p.sid;l.c={id:0,send:s=>l.send(s),bye:()=>setTimeout(()=>l.close(),50)};L.set(src,l);l.start()}
+    b.send(src,'K',{sid:p.sid})}
+   else if(type==='D'){const l=L.get(src);if(l&&l.relay&&l.sid===p.sid)l.recv(p);else b.send(src,'X',{sid:p.sid})}}catch(e){console.warn('p2p',e.message)}}});
  w.send=s=>room.msg(me,s);w.close=()=>{if(w.readyState===3)return;w.readyState=3;ss('tv_host',null);for(const l of L.values())try{l.send('!{"t":"closed"}')}catch{}setTimeout(()=>{for(const l of[...L.values()])l.close();b.close()},200);w.onclose&&w.onclose()};w.links=()=>L.size;w.room=room;
  addEventListener('pagehide',()=>{for(const l of L.values())try{l.pc.close()}catch{}b.close()});return w}
 // гость: зовёт хозяина, пока тот не ответит; если связь оборвалась, пробует вернуться сам
-function guest(code){const w=sock(),id='g'+rid(12),back=ss('tv_back')===code;let l=null,stop=false,dl=0,heard=false,tm=0,ti=0,was=false;const now=()=>performance.now();
+function guest(code){const w=sock(),id='g'+rid(12),back=ss('tv_back')===code;let l=null,stop=false,dl=0,heard=false,tm=0,ti=0,was=false,rl=ss('tv_relay')===code;const now=()=>performance.now();
  const lost=()=>{if(stop)return;l=null;clearInterval(ti);if(was&&w.readyState===1){w.readyState=0;dl=now()+(w.hold&&w.hold()?300000:45000);was=false;w.onpause&&w.onpause()}clearTimeout(tm);if(now()>dl){end();return}tm=setTimeout(call,900)};
- const end=()=>{if(stop)return;stop=true;ss('tv_back',null);clearInterval(ti);const first=!w.ever;w.readyState=3;const q=l;l=null;if(q)q.close();b.close();if(first)w.fail&&w.fail(heard?'Комната есть, но соединиться напрямую не вышло: сеть одного из вас это запрещает. Попробуй другой Wi-Fi или раздачу с телефона':'Такой комнаты нет, или хозяин закрыл игру. Проверь код');else w.onclose&&w.onclose()};
- async function call(){if(stop||l)return;if(now()>dl){end();return}const sid=rid(8),me=l=link((t,q)=>b.send('h',t,q),{sid,open(){clearTimeout(tm);clearInterval(ti);was=true;w.ever=true;ss('tv_back',null);w.readyState=1;w.onopen&&w.onopen()},msg:s=>{if(s==='!{"t":"closed"}'){end();return}if(w.onmessage)w.onmessage({data:s})},close:()=>{if(l===me)lost()}});me.sid=sid;
+ const end=()=>{if(stop)return;stop=true;ss('tv_back',null);clearInterval(ti);const first=!w.ever;w.readyState=3;const q=l;l=null;if(q)q.close();b.close();if(first)w.fail&&w.fail(heard?'Комната есть, но соединиться не вышло. Пусть оба обновят игру до последней версии и попробуют ещё раз':'Такой комнаты нет, или хозяин закрыл игру. Проверь код');else w.onclose&&w.onclose()};
+ async function call(){if(stop||l)return;if(now()>dl){end();return}const sid=rid(8),hk={sid,open(){clearTimeout(tm);clearInterval(ti);was=true;w.ever=true;w.relayed=!!me.relay;ss('tv_back',null);w.readyState=1;w.onopen&&w.onopen()},msg:s=>{if(s==='!{"t":"closed"}'){end();return}if(w.onmessage)w.onmessage({data:s})},close:()=>{if(me.rd&&!me.ok&&!me.relay){rl=true;ss('tv_relay',code);dl=Math.max(dl,now()+25000)}if(l===me)lost()}};
+  const me=l=rl?relay(b,'h',hk):link((t,q)=>b.send('h',t,q),hk);me.sid=sid;
+  if(rl){const ask=()=>{if(l!==me||me.ok)return;if(now()>dl){end();return}b.send('h','R',{sid})};clearInterval(ti);ti=setInterval(ask,1500);ask();return}
   try{await me.pc.setLocalDescription(await me.pc.createOffer());await gathered(me.pc);if(l!==me)return;me.sent=true;const t0=now(),say=()=>{if(l!==me||me.rd)return;if(now()>dl){end();return}if(now()-t0>25000){me.close();return}b.send('h','O',{sid,sdp:me.pc.localDescription.sdp})};say();clearInterval(ti);ti=setInterval(say,2500)}catch(e){console.warn('p2p',e.message)}}
  const b=meet(code,id,{open(){if(!dl){dl=now()+(back?600000:30000);call()}},fail(){if(stop)return;stop=true;w.readyState=3;w.fail&&w.fail(NOMEET)},
-  async sig(src,type,p){const me=l;if(!me||src!=='h'||p.sid!==me.sid)return;try{if(type==='A'){if(me.rd||me.busy)return;me.busy=true;heard=true;clearInterval(ti);dl=Math.max(dl,now()+25000);await me.desc({type:'answer',sdp:p.sdp});clearTimeout(tm);tm=setTimeout(()=>{if(l===me&&!me.ok)me.close()},18000)}else if(type==='C')me.ice(p.c)}catch(e){console.warn('p2p',e.message)}}});
+  async sig(src,type,p){const me=l;if(!me||src!=='h'||p.sid!==me.sid)return;try{if(type==='A'){if(me.relay||me.rd||me.busy)return;me.busy=true;heard=true;clearInterval(ti);dl=Math.max(dl,now()+25000);await me.desc({type:'answer',sdp:p.sdp});clearTimeout(tm);tm=setTimeout(()=>{if(l===me&&!me.ok)me.close()},back&&!w.ever?6000:9000)}else if(type==='C'){if(!me.relay)me.ice(p.c)}else if(me.relay){if(type==='K')me.start();else if(type==='D')me.recv(p);else if(type==='X')me.close()}}catch(e){console.warn('p2p',e.message)}}});
  w.send=s=>{if(l&&l.ok)l.send(s)};w.close=()=>{if(stop)return;ss('tv_back',null);w.send('!{"t":"bye"}');stop=true;w.readyState=3;clearTimeout(tm);clearInterval(ti);const q=l;l=null;setTimeout(()=>{if(q)q.close();b.close()},120);w.onclose&&w.onclose()};
  addEventListener('pagehide',()=>{if(l)try{l.send('!{"t":"bye"}');l.pc.close()}catch{}b.close()});return w}
 return{local:()=>location.protocol==='http:'&&/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local$)/.test(location.hostname)&&!/[?&]p2p\b/.test(location.search),

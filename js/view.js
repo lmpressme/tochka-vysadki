@@ -122,13 +122,14 @@ const relM=new T.Matrix4(),hM=new T.Matrix4();
 const LEFT_GRIPS={
  awp:HQ([-0.0668,-0.0232,-0.1797],[0.98,0.0251,-0.1972,-0.0135],[-24.5,4.5,-30.9,-23.7,-77.7,-33.7,-41.6,-80.2,-23.8,-62.6,-72.3,-15.2,-65.8,-73.5,-19.3,-2.8,-1.4],[-.277,-.39,.042]),
  kar98:HQ([-0.0674,-0.021,-0.2157],[0.9738,-0.0238,-0.226,-0.0035],[-42.6,4.4,-20.4,-26.1,-61.6,-31.9,-47.4,-66.1,-30.6,-59.8,-65.1,-33.1,-71.8,-60.4,-28.8,-4.1,-2.1],[-.277,-.39,.042]),
- karst:HQ([-0.0695,-0.014,-0.172],[0.9803,-0.0039,-0.1959,-0.0252],[-23.9,-6.2,-17.6,-31.2,-62.5,-35.8,-46.8,-61.9,-32.3,-57.8,-66.1,-34.6,-66,-67.3,-33.5,-0.9,-1.2],[-.268,-.38,.01]),
+ karst:HQ([-.0314,-.1044,-.0398],[-.4893,.4247,.5255,.5515],[-10.6,-60.2,18,-25,-59.9,-38.4,-29.9,-61.6,-47.2,-25.1,-63.5,-45.9,-21.4,-72.4,-31.1,-11.3,3.6],[-.23,-.37,.035]),
  mp5:HQ([-0.0603,-0.0337,-0.1594],[0.9885,0.0602,-0.1386,-0.0029],[-17.1,-12.9,-32.9,-44.5,-64.2,-26.4,-60.9,-57.2,-35.3,-64.6,-57.4,-33.5,-66.2,-58.2,-19.1,-12.7,-11.3],[-.268,-.38,.01]),
- m4:HQ([-0.0693,-0.0259,-0.1784],[0.9649,0.0395,-0.254,-0.0544],[-26.4,-2.8,-22.6,-24.3,-54.1,-30.3,-38.3,-58.3,-34.2,-48.3,-56.5,-30.8,-60.2,-56.4,-29.1,1,2.2],[-.268,-.38,.01]),
+ m4:HQ([-.0514,-.0274,-.1769],[.9681,.0051,-.2485,-.0332],[-16.5,14,-13.9,-28.5,-49.4,-44.2,-42,-56.4,-47,-54.9,-55.3,-33.4,-73.1,-41.3,-25.6,-4.6,-17.8],[-.268,-.38,.01]),
 };
-const VM_HIP={awp:[.111,-.143,-.420,.049,.160,-.061],kar98:[.111,-.140,-.417,.046,.162,-.055],karst:[.077,-.099,-.303,.060,.137,-.078],mp5:[.070,-.102,-.279,.064,.113,-.042],m4:[.085,-.107,-.328,.049,.137,-.051],pistol:[.071,-.084,-.439,.031,.093,-.054],knife:[-.105,-.067,-.334,.745,-.69,-1.645]};
+const VM_HIP={awp:[0.111,-0.143,-0.42,0.03,0.04,-0.03],kar98:[0.111,-0.14,-0.417,0.03,0.04,-0.03],karst:[0.108,-0.122,-0.357,0.036,0.055,-0.06],mp5:[0.088,-0.108,-0.3,0.034,0.034,-0.03],m4:[0.1,-0.12,-0.33,0.03,0.036,-0.04],pistol:[0.071,-0.084,-0.439,0.022,0.022,-0.03],knife:[-.105,-.067,-.334,.745,-.69,-1.645]};
 const VM_PISTOL_ADS=[0,-.0262,-.594];
-function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md==='fall'||md==='chute'||drop&&P.dropT<.5,sp=Math.hypot(P.v.x,P.v.z),t=G.t,isS=w.cur==='smg',A=sm(P.ads);
+// Мягкий шаг посёлка, обычный бег и движения головы используют одну камеру.
+function footCamera(dt,md,air,sp,t,A){
  P.trauma=Math.max(0,P.trauma-dt*1.5);const tr=P.trauma*P.trauma;const ns=dt>.012?2:1;for(let i=0;i<ns;i++){const h=dt/ns;spStep(spr,h,330,25);spStep(csp,h,105,10.5);camRv.addScaledVector(camR,-260*h).multiplyScalar(Math.exp(-17*h));camR.addScaledVector(camRv,h)}
  // шаги
  const mv=P.ground&&P.slide<=0&&!air?clamp(sp/5,0,1.4):0;bobA=damp(bobA,mv*(1-A*.8),9,dt);const ph=P.gp,s1=Math.sin(ph),c2=Math.cos(ph*2),run=P.run,tac=P.tacK;
@@ -137,15 +138,29 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
  if(crawl){cam.position.addScaledVector(rx,Math.sin(cp)*.012*crawl);cam.position.y+=Math.sin(2*cp)*.006*crawl}
  const fallR=md==='fall'?.045:md==='chute'?.03:0;P.sway=(P.sway||0)+dt;
  cam.rotation.set(P.pitch+camR.x*.012+csp.r.x+(Math.sin(t*31)+Math.sin(t*47))*.015*tr+c2*.0034*run*bobA+(md==='chute'?Math.sin(P.sway*1.7)*.014:0),P.yaw+csp.r.y+(Math.sin(t*37)+Math.sin(t*53))*.013*tr+s1*.0016*run*bobA,P.roll+camR.z*.010+Math.sin(cp)*.012*crawl+csp.r.z+s1*lerp(.0016,.0062,run)*bobA+Math.sin(P.sway*(md==='fall'?1.3:1.1))*fallR);
+
+ const mix=P.walkMix*(1-A);
+ if(mix>1e-4&&md==='walk'){
+  const amp=Math.min(1,sp*.29),phase=P.walkPhase;
+  cam.position.x=lerp(cam.position.x,P.p.x+csp.p.x,mix);
+  cam.position.z=lerp(cam.position.z,P.p.z+csp.p.z,mix);
+  cam.position.y=lerp(cam.position.y,P.p.y+P.eye-.01-P.step+Math.sin(2*phase)*.031*amp+Math.sin(t*2.1)*.004+csp.p.y,mix);
+  cam.rotation.z=lerp(cam.rotation.z,.009*amp*Math.cos(phase)+csp.r.z,mix)
+ }
+ return {ph,s1,c2,run,tac,lowPose,crawl,cp,fallR}
+}
+function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md==='fall'||md==='chute'||drop&&P.dropT<.5,sp=Math.hypot(P.v.x,P.v.z),t=G.t,isS=w.cur==='smg',boltGun=isS&&BoltRig.uses(g.id),A=sm(P.ads)*(boltGun?BoltRig.eye(w,g):1);
+ const {ph,s1,c2,run,tac,lowPose,crawl,cp,fallR}=footCamera(dt,md,air,sp,t,A);
+ if(boltGun)BoltRig.camera(w,g);
  const action=ACTION_POSE.camera(dt);cam.updateMatrixWorld();
  const bf=vfovOf(SET.fov),o=isS?OPTS[P.opt]:null,adf=isS?bf*o.f:w.cur==='pistol'?2*Math.atan(Math.tan(bf*D2/2)/1.19)/D2:bf*.86;P.fk=damp(P.fk||0,(run*7+tac*8+(P.slide>0?6.6+10.8*sm(P.slide/(P.slideT||.88)*1.5-.5):0)+(HK.st===3?12:0)+(md==='fall'?14:md==='chute'?Math.max(0,1-P.chT*1.6)*22:drop?8:md==='mantle'?3:0))*(1-A),md==='fall'?3:P.slide>0?13:7,dt);cam.fov=lerp(bf+P.fk,adf,A);cam.updateProjectionMatrix();vcam.fov=lerp(54+P.fk*.35,isS&&o.zoom?36:38,A);vcam.updateProjectionMatrix();
  vcam.quaternion.copy(cam.quaternion);vcam.updateMatrixWorld();rig.quaternion.copy(cam.quaternion);vsun.target.position.set(0,0,-.3).applyQuaternion(cam.quaternion);vsun.position.copy(vsun.target.position).addScaledVector(SUN,2);
  // инерция от поворота
  const wX=clamp((G.lx??P.yaw)-P.yaw,-.12,.12)/Math.max(dt,.004),wY=clamp((G.ly??P.pitch)-P.pitch,-.12,.12)/Math.max(dt,.004);G.lx=P.yaw;G.ly=P.pitch;swx=damp(swx,clamp(wX,-7,7),8,dt);swy=damp(swy,clamp(wY,-7,7),8,dt);
- const hands=w.rel<=0&&w.sw>.6&&!w.next&&P.plate<=0&&w.gren<=0&&w.knife<=0&&!(w.bash>0)&&!HK.st;
+ const hands=!(boltGun&&w.bolt)&&w.rel<=0&&w.sw>.6&&!w.next&&P.plate<=0&&w.gren<=0&&w.knife<=0&&!(w.bash>0)&&!HK.st;
  poseS=damp(poseS,run>.45&&hands&&P.slide<=0&&w.fireT>.2&&(P.ground||P.air<.45)?1:0,run>.45?9:15,dt);poseT=damp(poseT,tac>.4&&hands&&P.slide<=0?1:0,9,dt);
  const h=isS?VM_HIP[primaryLook]:VM_HIP[w.cur]||g.hip,ad=w.cur==='pistol'?VM_PISTOL_ADS:g.ads||[0,0,0],pos=[0,1,2].map(i=>lerp(h[i],ad[i],A)),rot=[3,4,5].map(i=>h[i]*(1-A));const add=(p,k)=>{for(let i=0;i<3;i++){pos[i]+=p[i]*k;rot[i]+=p[i+3]*k}},to=(p,k)=>{for(let i=0;i<3;i++){pos[i]=lerp(pos[i],p[i],k);rot[i]=lerp(rot[i],p[i+3],k)}};
- const kn=w.cur==='knife',longGun=isS&&g.sniper;
+ const kn=w.cur==='knife',longGun=isS&&g.sniper,rifle=isS&&primaryLook==='m4',p90=isS&&primaryLook==='karst';
  if(isS){
   // Поперечный низкий хват. Ствол смотрит вдоль нижнего края кадра,
   // обе кисти остаются привязаны к оружию даже при двойном нажатии Shift.
@@ -157,7 +172,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
         .019*c2,.027*Math.sin(ph-.26),.023*Math.sin(ph-.32)],beat*(1+.18*rush))
   }else{
    // Короткое оружие ближе к корпусу. При рывке дуло опускается, локти смягчают шаг.
-   const short=primaryLook==='mp5',reach=short?.368:primaryLook==='m4'?.406:.390;
+   const short=primaryLook==='mp5',reach=p90?.352:short?.368:primaryLook==='m4'?.406:.390;
    to([.125,-.164,-reach,-.103,.94,-.18],carry);
    to([.139,-.179,-reach-.012,-.166,1.103,-.084],rush*carry);
    add([.016*Math.sin(ph-.23),-.007*c2-.004*Math.cos(ph),.011*Math.cos(ph),
@@ -197,15 +212,17 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
  }
  // перезарядка
  let boltHand=null,hL=null,R_=null,q=w.rel;const D=VMD[w.cur],mag=isS?D.smg_mag:w.cur==='pistol'?D.pistol_mag:null;let bp=0;if(mag){mag.visible=true;mag.position.set(0,0,0);mag.quaternion.identity()}
- if(q>0&&isS&&primaryLook==='kar98'){
-  // Встроенный магазин остаётся в ложе. Левая ладонь поддерживает винтовку.
-  hL=GP.smg.L;
-  add(key([[0,0,0,0,0,0,0],[.175,-.017,.041,-.042,.32,.074,.45],
-   [.42,-.025,.071,-.033,.38,.053,.61],[.72,-.023,.068,-.034,.37,.06,.62],
-   [.84,-.02,.039,-.02,.22,.057,.4],[1,0,0,0,0,0,0]],q),1)
+ BoltRig.hide();
+ if(boltGun){
+  const pose=BoltRig.pose(w,g,primaryModels[g.id],add,to,A);
+  hL=pose.left;boltHand=pose.right
+ }else if(p90){
+  hL=P90Motion.action(w,primaryModels.karst,add,to,A)
+ }else if(rifle){
+  hL=M4Motion.action(w,primaryModels.m4,add,A)
  }else if(q>0){R_=RT[w.cur];const e=w.empty?R_.e:R_.n;add(key(w.empty?R_.ge:R_.g,q),1);hL=track(e.h,GP[w.cur],q);const mg_=GP[w.cur].mag;if(q>=e.gone&&q<e.back)mag.visible=false;else if(q>=e.take&&q<e.gone||q>=e.back&&q<e.put){hM.compose(mg_.p,mg_.q,_x.set(1,1,1)).invert();relM.compose(hL.p,hL.q,_x.set(1,1,1)).multiply(hM);relM.decompose(mag.position,mag.quaternion,_x)}if(e.bolt)bp=q<e.bolt[0]?0:sm((q-e.bolt[0])/(e.bolt[1]-e.bolt[0]))*(q>.782?Math.max(0,1-(q-.782)*30):1)}
  // Короткие усилия при смене магазина. Время в секундах от события, без покадровой случайности.
- if(q>0){
+ if(q>0&&!boltGun&&!p90){
   const total=w.empty?g.relE:g.rel, clip=w.empty?RT[w.cur].e:RT[w.cur].n;
   const knock=(when,speed=1)=>{
    const elapsed=(q-when)*total*speed;
@@ -222,35 +239,14 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
  }
  // Своя масса и направление движения основного оружия. Руки и магазин остаются в системе координат оружия.
  if(isS){
-  const model=primaryModels[primaryLook],mp=primaryLook==='mp5',rifle=primaryLook==='m4';
-  model.bolt.position.z=bp*(mp?.052:rifle?.045:.055);
-  if(g.sniper){
-   // Подъём рукоятки, ход затвора и досылание связаны с темпом стрельбы.
-   const feeding=primaryLook==='kar98'&&q>0;
-   const phase=feeding?(q<.28?1.5*q:q<.70?.42:.42+(q-.70)*1.94):q>0&&w.empty?clamp((q-.53)/.47,0,1):w.bolt&&q<=0?Math.min(1,w.fireT*g.rpm/60):1;
-   const envelope=(start,a,b,end)=>sm((phase-start)/(a-start))*(1-sm((phase-b)/(end-b)));
-   const reach=envelope(.075,.165,.81,.97),lift=envelope(.17,.285,.70,.82),slide=envelope(.28,.4,.54,.70);
-   model.bolt.rotation.z=.80*lift;model.bolt.position.z=.080*slide;
-   if(reach>0&&w.sw>.85&&!w.next){
-    const dx=primaryLook==='awp'?.064:.057,dy=primaryLook==='awp'?-.036:-.030,a=lift*.8;
-    const wrist=HP([dx*Math.cos(a)-dy*Math.sin(a)+.043,.018+dx*Math.sin(a)+dy*Math.cos(a)-.035,.131+.08*slide],[-.81,.56,-.42],[.59,.73,.07],'hook',[.34,-.35,.14]);
-    boltHand={p:GP.smg.R.p.clone().lerp(wrist.p,reach),q:GP.smg.R.q.clone().slerp(wrist.q,reach),c:GP.smg.R.c.map((x,i)=>lerp(x,wrist.c[i],reach)),e:GP.smg.R.e.clone().lerp(wrist.e,reach)};
-    add([-.012,-.025,.012,.057,-.038,.12],reach);
-    if(q)hL=GP.smg.L;
-    if(feeding){
-     const load=sm((q-.255)/.095)*(1-sm((q-.605)/.102)),wave=Math.sin((q-.34)*Math.PI*29);
-     const palm=HP([.091+.008*wave,.062+.018*wave,.031],[-.73,-.61,-.41],[.44,.35,-.88],'hook',[.285,-.28,.053]);
-     boltHand=mixP(boltHand,palm,load)
-    }
-   }
-  }
-  if(q>0){
+  const model=primaryModels[primaryLook],mp=primaryLook==='mp5';
+  if(!p90&&!rifle&&!boltGun)model.bolt.position.z=bp*(mp?.052:.055);
+  if(q>0&&!p90&&!rifle&&!boltGun){
    const r=sm(q/.14)*(1-sm((q-.50)/.22));
    if(mp)add([-.007,.010,-.022,-.09,.042,.18],r);
-   if(rifle)add([.008,.001,.012,.022,.011,-.056],r);
    if(!g.sniper&&w.empty&&q>.54&&q<.90){
     const f=sm((q-.54)/.115)*(1-sm((q-.775)/.125));
-    const gpBolt=GP.smg.bolt.p,goal=rifle?[-.045,.024,.100]:mp?[-.065,.013,-.132]:[-.065,.012,-.087];
+    const gpBolt=GP.smg.bolt.p,goal=mp?[-.065,.013,-.132]:[-.065,.012,-.087];
     hL=nud(hL,(goal[0]-gpBolt.x)*f,(goal[1]-gpBolt.y)*f,(goal[2]-gpBolt.z)*f)
    }
   }
@@ -258,8 +254,8 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
    const k=sm(w.sw)*Math.sin(Math.PI*w.sw);
    add([.025,.033,-.022,.24,.075,-.38],k)
   }
-  if(w.fireT>=0&&w.fireT<.11&&!q&&w.sw>.9){
-   const t0=w.fireT/.11,j=Math.sin(t0*5.1)*Math.exp(-2.4*t0)*(rifle?1.40:mp?.84:1);
+  if(!p90&&!rifle&&!boltGun&&w.fireT>=0&&w.fireT<.11&&!q&&w.sw>.9){
+   const t0=w.fireT/.11,j=Math.sin(t0*5.1)*Math.exp(-2.4*t0)*(mp?.84:1);
    add([0,.001,.009,.015,.002,-.019],j*(1-.63*A))
   }
  }
@@ -272,13 +268,17 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
   const reach=sm((174-P.alt)/24)*sm((P.alt-61)/18);
   to([.029+.013*Math.sin(t*4.6),-.124-.224*(1-reach)+.009*Math.cos(t*6.1),-.416,.109-.42*(1-reach),.12,-.26+.055*Math.sin(t*4.)],1)
  }
- gunG.position.set(pos[0]+spr.p.x*.35,pos[1]+spr.p.y*.35,pos[2]+spr.p.z*.42);gunG.rotation.set(rot[0]+spr.r.x*.30,rot[1]+spr.r.y*.3,rot[2]+spr.r.z*.35);gunG.updateMatrix();
+ gunG.position.set(pos[0]+spr.p.x*.35,pos[1]+spr.p.y*.35,pos[2]+spr.p.z*.42);gunG.rotation.set(rot[0]+spr.r.x*.30,rot[1]+spr.r.y*.3,rot[2]+spr.r.z*.35);
+ if(p90)P90Motion.aim(w,A,ad);
+ if(rifle)M4Motion.aim(w,A,ad);
+ if(boltGun)BoltRig.emit(w,g);
+ gunG.updateMatrix();
  gunG.visible=diving||!air&&!(P.plate>.11);for(const k of['smg','pistol','knife'])VMD[k].visible=k===w.cur;const sl=VMD.pistol.pistol_slide;
  const travel=pistol&&w.ammo.pistol===0&&shotT>.012?1:pistol&&shotT<.081?sm((shotT+.004)/.016)*(1-sm((shotT-.026)/.055)):0;
  const lock=pistol&&w.empty&&q>0&&q<.78?sm((shotT+.005)/.018)*(1-sm((q-.771)/.029)):0;
  sl.position.set(0,0,pistol?Math.max(travel,lock,bp)*.032:0);
  VMD.pistol.pistol_hammer.rotation.x=pistol?-.6*Math.max(travel,lock,bp):0;
- const fl=w.fl>0&&!!g.mag;if(fl&&!w.fd){w.fd=1;muzzleFlash(A);w.fli=rand(.6,1.15);if(longGun)vflash.position.set(...MUZ.smg);else vflash.position.set(0,.02,isS?-.44:-.14);vflash.position.applyMatrix4(gunG.matrix).applyQuaternion(cam.quaternion)}if(!fl)w.fd=0;vflash.intensity=fl?.8*w.fli*Math.min(1,w.fl/.03):0;
+ const fl=w.fl>0&&!!g.mag;if(fl&&!w.fd){w.fd=1;muzzleFlash(A);w.fli=rand(.6,1.15);if(longGun||rifle||p90)vflash.position.set(...MUZ.smg);else vflash.position.set(0,.02,isS?-.44:-.14);vflash.position.applyMatrix4(gunG.matrix).applyQuaternion(cam.quaternion)}if(!fl)w.fd=0;vflash.intensity=fl?.8*w.fli*Math.min(1,w.fl/.03):0;
  G.flashHold=Math.max(0,(G.flashHold||0)-dt);if(!G.flashHold)flash.intensity=fl?flash.intensity*Math.exp(-30*dt):0;
  // руки
  VMD.plate.visible=VMD.frag.visible=false;if(HK.k<=.02||air||md==='mantle')VMD.hook.visible=false;const gp=GP[w.cur],jit=k=>rand(-k,k);
@@ -302,7 +302,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
   }
   else if(md==='mantle'){const k=clamp(P.mant?.t||0,0,1),y=sm(k)*-.30;setArm('L','man',nud(VP.manL,0,y+.05,y*-.3),dt,.10);setArm('R','man',nud(VP.manR,0,y+.02,y*-.3),dt,.10)}
   else{
-   setArm('R',w.cur,inGun(boltHand||gp.R),dt,.10);const pk=!isS&&poseS>.4&&poseT>.4||kn&&poseS>.3;
+   setArm('R',w.cur,inGun(p90?P90Motion.triggerHand(q):rifle?M4Motion.triggerHand(q):boltHand||gp.R),dt,.10);const pk=!isS&&poseS>.4&&poseT>.4||kn&&poseS>.3;
    if(HK.k>.02&&hookHands(dt));else if(w.gren>0){
     const k=1-w.gren/.75,th=k>=.48,lift=sm(k/.27),send=sm((k-.34)/.18);
     // Кисть подхватывает корпус снизу, коротко задерживается и идёт вперёд.
@@ -346,7 +346,7 @@ function updView(dt){const w=W_,g=GUNS[w.cur],md=P.mode,drop=md==='drop',air=md=
  // прицел с увеличением
  scopeOn=!!(o?.zoom&&A>.05&&gunG.visible);
  if(o?.lens)o.lens.material.uniforms.outdoor.value=P.amb??1;
- if(o?.lens)o.lens.material.uniforms.k.value=sm((A-.35)/.5)*(boltHand?1-sm(primaryModels[primaryLook].bolt.rotation.z/.80):1);
+ if(o?.lens)o.lens.material.uniforms.k.value=sm((A-.35)/.5)*(boltHand&&!boltGun?1-sm(primaryModels[primaryLook].bolt.rotation.z/.80):1);
  if(scopeOn){
   const dist=Math.abs(o.z+o.rear),fr=o.radius/dist/Math.tan(vcam.fov*D2/2);
   scam.fov=2*Math.atan(fr*Math.tan(bf*D2/2)*SCOPE_MARGIN/o.zoom)/D2;

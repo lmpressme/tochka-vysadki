@@ -184,8 +184,9 @@ function finishDoorLeaf(m){
 
 // Маска контактных теней под стенами, штабелями, ограждениями и стволами.
 // Считается один раз, одна выборка на фрагмент земли.
-function groundShadow(){
-  if(groundShadow.tex)return groundShadow.tex;
+const groundShadows=new WeakMap();
+function groundShadow(data=WORLD,port=PORT){
+  if(groundShadows.has(data))return groundShadows.get(data);
   const size=1024,span=160,scale=size/span;
   const a=new Uint8Array(size*size).fill(255);
   const mark=(x0,z0,x1,z1,r,gain)=>{
@@ -199,19 +200,20 @@ function groundShadow(){
       }
     }
   };
-  for(const c of WORLD.col){
+  for(const c of data.col){
     const [x,y,z]=c.a,[u,v,w]=c.b;
     if(y>.34||v<.10||c.nb&&c.m!=='fence'||u-x>12&&w-z>9)continue;
     mark(x,z,u,w,.26+Math.min(1.4,v)*.47,.50);
   }
-  if(!PORT)for(const b of [[-7,-5,7,5],[-13.9,-4.6,-10,4.4],[10.4,-7.6,14.6,-1.2]])mark(...b,1.38,.48);
+  if(!port)for(const b of [[-7,-5,7,5],[-13.9,-4.6,-10,4.4],[10.4,-7.6,14.6,-1.2]])mark(...b,1.38,.48);
   const tex=new T.DataTexture(a,size,size,T.RedFormat);tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;
-  tex.generateMipmaps=true;tex.needsUpdate=true;return groundShadow.tex=tex;
+  tex.generateMipmaps=true;tex.needsUpdate=true;groundShadows.set(data,tex);return tex;
 }
-function finishSoil(m){
+function finishSoil(m,data=WORLD,port=PORT){
+  const {fx:FX,fz:FZ,pads:PADS=[]}=data;
   m.normalScale.setScalar(.58);
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{coverTex:{value:TX.grass},fieldTex:{value:NZ},aoTex:{value:groundShadow()}});
+    Object.assign(s.uniforms,{coverTex:{value:TX.grass},fieldTex:{value:NZ},aoTex:{value:groundShadow(data,port)}});
     s.vertexShader='varying vec3 wP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nwP=(modelMatrix*vec4(transformed,1.)).xyz;');
     s.fragmentShader='varying vec3 wP;uniform sampler2D coverTex,fieldTex,aoTex;\n'+s.fragmentShader;
     s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
@@ -231,7 +233,7 @@ function finishSoil(m){
       float edge=max(abs(w.x)-${FX.toFixed(1)},abs(w.y)-${FZ.toFixed(1)});
       float cover=smoothstep(-1.,5.,edge+6.*(macroN.a-.5)+3.*(localN.a-.5));
       float track=0.,rut=0.,mid=0.,lane=0.,trail=0.;
-      ${PORT?'':`
+      ${port?'':`
       float path1=abs(w.y-24.5-3.*sin(w.x*.045)),path2=abs(w.x+40.+4.*sin(w.y*.05));
       float path=min(path1,path2);
       float apron=abs(w.y-9.1-.68*sin(w.x*.175));
@@ -267,9 +269,9 @@ function finishSoil(m){
       float influence=1.-smoothstep(72.,80.,max(abs(w.x),abs(w.y)));
       float shade=mix(1.,texture2D(aoTex,w/160.+.5).r,influence);
       vec3 finalSoil=mix(dirt,grass,cover)*shade;
-      ${PORT?`float shore=1.-smoothstep(.25,1.15,wP.y+(uneven-.5)*.9);
+      ${port?`float shore=1.-smoothstep(.25,1.15,wP.y+(uneven-.5)*.9);
       finalSoil=mix(finalSoil,vec3(.44,.34,.22)*(.6+heightN*2.)*mix(.51,1.,smoothstep(-1.55,-.85,wP.y)),shore);`:''}
-      float farT=smoothstep(${PORT?'150.,260.':'69.,135.'},length(w*vec2(.8,1.)));
+      float farT=smoothstep(${port?'150.,260.':'69.,135.'},length(w*vec2(.8,1.)));
       float rock=smoothstep(.28,.75,1.-abs(normalize(cross(dFdx(wP),dFdy(wP))).y)+macroN.g*.40);
       vec3 hill=mix(vec3(.019,.031,.023),vec3(.16,.093,.054),seasonal)*(.56+.84*macroN.a);
       hill=mix(hill,vec3(.155,.112,.096)*(.46+1.04*localN.g),rock);

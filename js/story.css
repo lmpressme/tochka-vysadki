@@ -1,0 +1,108 @@
+#story{position:fixed;inset:0;pointer-events:none;z-index:40;display:none;
+ --type:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;--digits:'Share Tech Mono','SF Mono',Menlo,monospace;
+ --radar:min(31vw,clamp(136px,27.8vh,330px));--shadow:0 1.3px 1.7px #02090ce0,0 0 4px #041017da,0 0 1px #01070a;
+ font:500 clamp(18px,2.22vh,28px)/1.12 var(--type);font-variant-numeric:tabular-nums;color:#f6f9fa;text-shadow:var(--shadow)}
+body[data-m=story].play #story,body[data-m=story].paused #story{display:block}
+body[data-m=story] #hud{display:none!important}
+body.paused #story{opacity:.25}
+#stDark{position:absolute;inset:0;background:#030506;opacity:0;transition:opacity 1.2s}
+#stSub{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);width:min(31em,80vw);text-align:center;
+ font-size:clamp(21px,3vh,39px);line-height:1.12;letter-spacing:.012em;text-wrap:balance;isolation:isolate}
+#stSub:not(:empty)::before{content:'';position:absolute;inset:-.4em -4vw -.55em;background:linear-gradient(90deg,transparent,#02070db5 23% 77%,transparent);z-index:-1}
+#stSub b{display:block;font-size:.8em;font-weight:800;text-transform:uppercase;letter-spacing:.085em;color:#91dff7;margin-bottom:.08em}
+#stKeys{position:absolute;right:3vw;bottom:4vh;display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:46vw;gap:8px 18px}
+#stKeys span{display:inline-flex;align-items:center}#stKeys i{flex-shrink:0}
+#story i.key{font:400 clamp(13px,1.78vh,22px)/1 var(--digits);border:0;border-radius:4px;padding:0 .32em;margin-right:.4em;height:1.4em;box-shadow:0 1px 3px #071013a8}
+#stRec{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);display:none;align-items:center;gap:14px;font:500 22px 'Share Tech Mono',monospace;background:#05090bcc;border:1px solid #8fb0b655;border-radius:6px;padding:10px 18px}
+#stBar{width:220px;height:3px;background:#ffffff2b}#stBar u{display:block;height:100%;width:0;background:#d9e6e8}
+#stLamp{width:10px;height:10px;border-radius:50%;background:#39464a}#stLamp.on{background:#ffcf7a;box-shadow:0 0 12px #ffb84d}
+#stAct{position:absolute;left:50%;top:58%;transform:translateX(-50%);text-align:center;font-size:1.13em;font-weight:600;opacity:0;transition:opacity .15s}
+#stAct small{display:block;color:#bccace;font-size:.85em;margin-bottom:5px;font-weight:500}
+#stTitle{position:absolute;inset:0;display:grid;place-content:center;text-align:center;opacity:0;transition:opacity 1.4s;font-weight:300;font-size:clamp(44px,9vw,120px);letter-spacing:.24em;text-indent:.24em}
+#stTitle small{display:block;font-size:17px;letter-spacing:0;text-indent:0;color:#b8c6ca;margin-top:18px}
+#stItem{position:absolute;inset:0;display:none;background:#04070888}
+#stItem canvas{position:absolute;inset:0;width:100%;height:100%}
+#stItem p{position:absolute;left:0;right:0;top:9%;margin:0;text-align:center;font-size:20px}
+#stVote{position:absolute;left:50%;top:38%;transform:translateX(-50%);display:none;min-width:min(360px,86vw);text-align:center;font-weight:600;font-size:1.24em}
+#stVote div{margin-top:.32em;padding:.48em .74em;background:linear-gradient(94deg,#07121aed,#12232fc2);text-align:left;border-left:2px solid #9adff8;font-weight:500}
+#stHold{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:0 8vw;text-align:center;background:#05090bd9;font-size:19px;line-height:1.4}
+#stHold[hidden]{display:none}#stHold b{font-weight:300;font-size:clamp(34px,5vw,64px);letter-spacing:.06em}#stHold p{margin:0;max-width:34em;color:#d5dfe2;text-wrap:balance}
+
+#chapterLoad{position:fixed;inset:0;z-index:110;place-content:center;background:#0e171cec;color:#d4dee3;font:400 19px 'Deck Roboto',system-ui;letter-spacing:.04em}
+#chapterLoad:not([hidden]){display:grid}
+body[data-m=story] #stSub{white-space:pre-line;text-wrap:balance}
+body[data-m=story] #stAct{padding:7px 15px;background:linear-gradient(90deg,transparent,#081218b8 18%,#081218b8 82%,transparent);min-width:230px}
+body[data-m=story] #stAct small{color:#eff6fa}
+#stGuide{position:absolute;left:3vw;bottom:4vh}
+
+/* Тактическая карта. Размер, срез рамки и обозначения совпадают с игровым HUD. */
+#stRadar{position:absolute;top:4.15vh;left:max(1.2vw,12px);width:var(--radar)}
+#stRadar>div{padding:2.1%;background:linear-gradient(125deg,#42434bb3,#0b0b10a6 54%,#57535b9c);
+ clip-path:polygon(0 0,100% 4%,100% 100%,0 98%)}
+#stRadar canvas{display:block;width:100%;aspect-ratio:314/300;clip-path:polygon(0 0,100% 4%,100% 100%,0 98%)}
+#stRadar p:not([hidden]){display:flex;align-items:center;gap:.42em;padding:.25em .35em;background:linear-gradient(90deg,#0b0c12be 0,#0b0c1299 84%,#0000);
+ font-size:clamp(16px,2.06vh,26px);line-height:1.02}
+#stRadar p i{flex:none;width:.8em;height:.96em;background:#ffcf62;clip-path:polygon(50% 0,100% 97%,50% 73%,0 97%)}
+#stRadar p strong{font-weight:600;letter-spacing:.018em}
+#stRadar p b{margin-left:auto;white-space:nowrap;color:#ffda82;font:400 .94em/1 var(--digits)}
+#stRadar:not([hidden])~#stIntro{left:calc(var(--radar) + 3.5vw);width:min(20em,55vw)}
+
+
+#stIntro{position:absolute;left:4.1vw;top:8vh;width:min(20em,82vw);padding:.5em 0 .52em 1em;
+ color:#fafbfa;line-height:1.12;font-size:clamp(19px,2.35vh,31px);isolation:isolate;
+ text-shadow:0 1px 5px #000a;opacity:0;transform:translateY(5px);transition:opacity .42s ease,transform .52s ease}
+#stIntro::before{position:absolute;content:'';inset:-1.6em -3em -1.6em -5vw;z-index:-1;
+ background:radial-gradient(ellipse at 16% 51%,#071118d6 1%,#08131b91 48%,transparent 73%)}
+#stIntro::after{content:'';position:absolute;top:.63em;bottom:.72em;left:0;width:2px;background:linear-gradient(#f5ca82,#e3aa57a3)}
+#stIntro.shown{opacity:1;transform:none}
+#stIntro small{display:block;color:#f9d59c;white-space:pre;font-size:.78em;font-weight:600;letter-spacing:.17em;margin:0 0 .48em}
+#stIntro strong{display:block;font-size:1.53em;line-height:1.12;font-weight:600;letter-spacing:-.014em}
+#stIntro span{display:block;color:#edf2f4;max-width:26em;margin:.4em 0 0;text-wrap:balance}
+#stGuide{max-width:48vw;line-height:1.4;text-wrap:balance}
+@media(max-width:840px){#stGuide,#stKeys{font-size:16px}#stGuide{max-width:39vw}#stKeys{gap:6px;max-width:53vw}#stIntro{top:5vh}#stSub{bottom:16%}}
+@media(max-height:520px){#stGuide,#stKeys{bottom:2vh;font-size:15px}#stSub{font-size:18px;bottom:17%}#stRec{bottom:38%}#stIntro{font-size:16px}#stVote{top:30%}}
+
+/* Кампания в меню. Размеры и цвета те же, что в разделе «По сети» */
+#camp,#cmRoom{display:none}#opw .opStory{display:none}
+#menu[data-home] #opw .opStory{display:block}#menu[data-home] #opw .opNet{display:none}
+body:is(.paused,.end) #menu #opw .opStory{display:none}body:is(.paused,.end) #menu #opw .opNet{display:inline}
+#opw .opStory b{display:block;font-weight:inherit}#opw .opStory small{display:block;margin-top:.25em;font-size:.62em;line-height:1.2;text-transform:none;color:#c0ccd1}
+#menu[data-p=camp]{padding:19vh 5vw 3vh;justify-content:flex-start;overflow:auto;background:linear-gradient(90deg,#080d13c9,#080d1355 60%,transparent)}
+#menu[data-p=camp]>:is(#ttl,#sub,#gm,#btns,#keys,#set,#net){display:none}
+#menu[data-p=camp] #camp{display:flex;flex-direction:column;gap:clamp(7px,1.25vh,21px);width:min(100%,36em);font:400 clamp(13px,min(1.09vw,1.98vh),28px)/1.35 "Deck Roboto","Helvetica Neue",Arial,sans-serif;color:#d0dbe0}
+#camp h2{margin:0;font-weight:325;font-size:1.9em;text-transform:uppercase;color:#c1e0ed}
+.cmCard,#net.tale #cmRoom{background:linear-gradient(102deg,#10151be8,#13191ec9);padding:1em 1.2em}
+.cmCard h3,#cmRoom h3{margin:0 0 .3em;font-size:1.3em;font-weight:500;color:#92defe}
+.cmCard p,#cmRoom p{margin:0 0 .5em;color:#c0ccd1}.cmCard p.cmAt,#cmRoom p.cmAt{color:#ffd192}
+.cmCard>div,#cmRoom>div{display:flex;flex-wrap:wrap;gap:.5em;margin-top:.8em}#cmRoom>div[hidden]{display:none}
+#camp button,#net #cmRoom button{font:500 1em/1.1 "Deck Roboto","Helvetica Neue",Arial,sans-serif;min-height:clamp(32px,5.2vh,70px);padding:0 1.2em;border:0;color:#c0ddea;background:#a7cae01f;cursor:pointer;text-transform:none;letter-spacing:0}
+#camp button[hidden],#net #cmRoom button[hidden]{display:none}#camp button:disabled,#net #cmRoom button:disabled{opacity:.45;cursor:default}
+#camp :is(#cmSoloGo,#cmDuo),#net #cmRoom #cmGo{background:#ffb855d9;color:#211a11}
+#camp .ask #cmSoloGo,#net #cmRoom.ask #cmGo{background:#a7cae01f;color:#c0ddea}
+#camp .ask #cmSoloNew,#net #cmRoom.ask #cmNew{background:#ffb855d9;color:#211a11}
+#camp button:not(:disabled):hover,#net #cmRoom button:not(:disabled):hover{filter:brightness(1.18)}
+#camp :focus-visible{outline:2px solid #b2e5ff;outline-offset:2px}#camp #cmBack{align-self:flex-start}#cmNote{margin:0;color:#ffd192}#cmNote:empty{display:none}
+#net.tale :is(#roomOptions,#nGo,#nWait){display:none!important}
+#net.tale.inRoom #cmRoom{display:block;position:absolute;right:0;top:0;width:var(--side)}
+@media(max-width:700px){#net.tale.inRoom #cmRoom{position:static;width:auto;margin-block:1em}}
+
+/* Маршрут остаётся под радаром, приборы справа освобождают низ для диалогов. */
+#stRouteKey:not([hidden]){display:flex;align-items:center;gap:.17em;padding:.17em .3em .26em;
+ color:#c2e9f6;font-size:clamp(16px,2.04vh,25px);background:linear-gradient(90deg,#0b0c129c,transparent)}
+#story #stRouteKey i.key,#story #stDrive i.key{display:inline-grid;place-items:center;min-width:1.5em;
+ background:#dcecf1dc;color:#0e202a;text-shadow:none}
+#stDrive{position:absolute;right:max(2vw,12px);top:4.15vh;font-size:clamp(16px,2.08vh,26px);
+ width:min(13em,29vw);text-align:right;font-weight:500;line-height:1.14;
+ background:linear-gradient(90deg,transparent,#040c138a 80%,#040c1338);padding:.28em .4em .45em}
+#stDrive div{display:flex;align-items:baseline;justify-content:flex-end;gap:.38em;
+ margin-bottom:.35em;padding-bottom:.18em;color:#b5dae6;border-bottom:1px solid #c0ecff57}
+#stDrive b{font:400 1.05em/1 var(--digits);color:#ffcf62}
+#stDrive strong{font:400 2.26em/1 var(--digits);color:white}
+#stDrive span{display:flex;align-items:center;justify-content:flex-end;margin-top:.24em}
+#stDrive.passenger span:nth-of-type(-n+2),#stDrive.onFoot :is(div,span){display:none}
+#stDrive output:not(:empty){display:block;color:#ffda82;margin-top:.32em;text-wrap:balance}
+@media(max-height:520px),(max-width:760px){
+ #stDrive{font-size:15px}#stDrive strong{font-size:1.7em}
+ #stDrive span{margin-top:.13em}
+ #stRadar:not([hidden])~#stIntro{width:35vw;font-size:16px}
+}

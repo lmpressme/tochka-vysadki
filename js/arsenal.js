@@ -1,6 +1,7 @@
 /* Два сменных слота и нож. У каждого ствола свой магазин и профиль.
    Для обычного и снайперского оружия выбранные прицелы запоминаются отдельно. */
 const PRIMARY = {
+  // P90 занимает исходный слот 0. Код karst остаётся в сохранениях и сетевых пакетах.
   karst: { ...GUNS.smg, id:'karst', type:'SUBMACHINE GUN', pitch:1, grade:'RARE' },
   mp5: { ...GUNS.smg, id:'mp5', n:'MP5', type:'SUBMACHINE GUN', grade:'UNCOMMON',
     mag:30, rpm:810, dmg:30, rec:[.0049,.0023], kick:.014, rel:1.72, relE:2.25, spread:.024, adsT:.165, pitch:1.09 },
@@ -29,7 +30,7 @@ function selectPrimary(id,rounds){
   if(g.sniper)for(const k of ['holo','px','ring','long'])if(!P.opts.includes(k)){P.opts.push(k);P.lent.push(k)}
   const desired=g.sniper?P.sniperOpt:P.standardOpt;
   Object.assign(old,{sniper:false,adsSpread:.0009},g);
-  W_.ammo.smg=rounds??g.mag;W_.bolt=0;W_.cycleWait=0;
+  W_.ammo.smg=rounds??g.mag;W_.bolt=0;W_.cycleWait=0;W_.spent=W_.cast=null;W_.feedCount=0;W_.boltReload=null;
   applyPrimaryLook(g.id);
   setOptic(P.opts.includes(desired)?desired:g.sniper?'long':'iron');
 }
@@ -42,6 +43,7 @@ function setupArsenal(){
 // В каждом слоте свой магазин, прицел и время до следующего выстрела.
 // Общий запас патронов остаётся общим, как и до появления второго слота.
 const firearm=id=>id==='pistol'?GUNS.pistol:PRIMARY[id];
+const maxLoaded=id=>firearm(id).mag+(id==='karst'?0:1);
 const gunKind=id=>id==='pistol'?'pistol':'smg';
 function newLoadout(){
  const w=W_;
@@ -69,7 +71,7 @@ function activateSlot(i){
  }
  w.cycleWait=Math.max(0,(slot.ready||0)-G.t);
  w.cd=Math.max(.05,w.cycleWait);
- w.fireT=9;w.empty=false;w.next=null;w.rel=w.rn=w.slide=w.bolt=w.pulse=w.fl=0;P.ads=0;
+ w.fireT=9;w.empty=false;w.next=null;w.rel=w.rn=w.slide=w.bolt=w.pulse=w.fl=0;resetAim();
  P.hasSmg=w.slots.some(s=>s&&s.id!=='pistol')
 }
 function refillLoadout(id){
@@ -104,7 +106,7 @@ function takePrimary(l,awarded=false){
  const index=swapIndex(),prev=w.slots[index];
  keepMagazine();
  const preferred=l.opt||(!g.sniper&&P.optNext)||(g.sniper?'long':'iron');
- w.slots[index]={id:l.id,n:l.n??g.mag,opt:l.id==='pistol'?null:preferred,ready:l.ready||0};
+ w.slots[index]={id:l.id,n:clamp(l.n??g.mag,0,maxLoaded(l.id)),opt:l.id==='pistol'?null:preferred,ready:l.ready||0};
  if(l.id!=='pistol'&&!g.sniper)P.optNext=null;
  activateSlot(index);setWeapon(w.cur,true);
  take(l,i,g.n);
@@ -125,7 +127,7 @@ const lootModels={};
 function pickupModel(id){
   if(lootModels[id])return lootModels[id].clone();
   const group=new T.Group(),weapon=id==='pistol'?groundPistol():makePickupGun(id);
-  weapon.rotation.z=Math.PI/2;weapon.scale.multiplyScalar(id==='pistol'?1.52:id==='mp5'?1.25:id==='awp'||id==='kar98'?1.10:1.29);
+  weapon.rotation.z=Math.PI/2;weapon.scale.multiplyScalar(id==='pistol'?1.52:id==='karst'?1.36:id==='mp5'?1.25:id==='awp'||id==='kar98'?1.10:1.29);
   weapon.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(weapon);
   weapon.position.sub(bounds.getCenter(V3()));

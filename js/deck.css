@@ -265,10 +265,24 @@ body>#fullScreen svg{width:1.12em;height:1.12em}
 :is(.paused,.end) #menu>#fullScreen:is(:hover,:focus-visible){color:#e0f6ff;background-color:#4983a060;box-shadow:inset 0 0 0 1px #a3e5ffaa}
 :is(.paused,.end) #menu>#fullScreen svg{color:#90d9f8;width:1.26em;height:1.26em}
 :is(.paused,.end) #menu[data-p]>#fullScreen{display:none}
+/* «Скачать заранее»: только на сайте, рядом с кнопкой полного экрана */
+#deck .dBrand:has(#saveGame){display:flex;align-items:center;gap:1.35em}
+#deck #saveGame{
+ order:2;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.59em;margin-left:-.6em;
+ padding:.48em .8em;font:520 max(.83em,12px)/1.2 var(--face);color:#b9d6e5;font-variant-numeric:tabular-nums;
+ background:#10243557;box-shadow:inset 0 0 0 1px #a5d8eb45;white-space:nowrap
+}
+#deck #saveGame:is(:hover,:focus-visible):not([data-state=busy],[data-state=done]){color:#e0f6ff;background-color:#4983a060;box-shadow:inset 0 0 0 1px #a3e5ffaa}
+#deck #saveGame svg{color:#90d9f8;width:1.26em;height:1.26em}
+#deck #saveGame[data-state=busy]{cursor:default;background:linear-gradient(#4983a078 0 0) 0/var(--p,0%) 100% no-repeat,#10243557}
+#deck #saveGame[data-state=done]{cursor:default;box-shadow:none;background:none}
+#deck #saveGame[data-state=done] svg{color:#8fdc9a}
+#deck #saveGame[data-state=fail] :is(svg,span){color:#f3c98b}
 #fullError{position:fixed;z-index:1000;bottom:9vh;left:50%;transform:translateX(-50%);max-width:90vw;
  padding:.9em 1.4em;background:#111b24f5;color:#e3f6ff;font:500 15px/1.4 "Deck Roboto",sans-serif;pointer-events:none}
 @media (max-width:760px),(max-height:480px){
- #deck #fullScreen span{display:none}
+ #deck #fullScreen span,#deck #saveGame:not([data-state=busy],[data-state=fail]) span{display:none}
+ #deck #saveGame{padding:.42em;margin-left:0}
  #deck #fullScreen{padding:.42em}
  #deck .dBrand:has(#fullScreen){gap:.6em}
 }

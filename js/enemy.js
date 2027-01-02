@@ -1,3 +1,9 @@
+function weaponGrip(id,hand){
+ if(hand==='L'&&LEFT_GRIPS[id])return LEFT_GRIPS[id];
+ if(id==='karst')return hand==='R'?P90Motion.right:LEFT_GRIPS.karst;
+ if(id==='m4')return hand==='R'?M4Motion.right:LEFT_GRIPS.m4;
+ return (id==='pistol'?GP.pistol:GP.smg)[hand]
+}
 /* ===== БОЙЦЫ: навигация, анимация, поведение ботов, рэгдолл ===== */
 /* --- навигация: сетка 0,5 м на всю карту и поиск пути A* --- */
 const CELL=.5,GX=NWX*4,GZ=NWZ*4,NC=GX*GZ,cx_=x=>clamp((x+NWX)/CELL|0,0,GX-1),cz_=z=>clamp((z+NWZ)/CELL|0,0,GZ-1),cellAt=(x,z)=>cz_(z)*GX+cx_(x),cX=k=>-NWX+(k%GX+.5)*CELL,cZ=k=>-NWZ+((k/GX|0)+.5)*CELL,BLK=new Uint8Array(NC),ROOFED=new Uint8Array(NC),WC=new Uint8Array(NC);
@@ -105,7 +111,7 @@ function pose(e,dt){if(e.car){sitPose(e);return}
   const down=f.clone().addScaledVector(r,-.16-.14*run).addScaledVector(U,-.48-.29*run+.065*st2).normalize();
   gunAt(e,low.lerp(aim,A),down.lerp(da,A).addScaledVector(U,k*.165),U.clone().addScaledVector(r,.18*(1-A)));
  }else gunAt(e,gl.lerp(ga,A),dl.lerp(da,A).normalize(),U.clone().addScaledVector(r,.25*(1-A)-.06*A));
- for(const[h,s]of[['L',-1],['R',1]]){const g=(e.primary==='pistol'?GP.pistol:GP.smg)[h];J['ha'+h].copy(g.p).applyQuaternion(e.gun.quaternion).add(e.gun.position);J['el'+h]=ik(J['sh'+h],J['ha'+h],S.a1,S.a2,r.clone().multiplyScalar(s*(s>0?lerp(.65,.42,A):.35)).addScaledVector(U,-1).addScaledVector(f,-.1));e.pO.hands[h]={q:e.gun.quaternion.clone().multiply(g.q)}}}
+ for(const[h,s]of[['L',-1],['R',1]]){const g=weaponGrip(e.primary,h);J['ha'+h].copy(g.p).applyQuaternion(e.gun.quaternion).add(e.gun.position);J['el'+h]=ik(J['sh'+h],J['ha'+h],S.a1,S.a2,r.clone().multiplyScalar(s*(s>0?lerp(.65,.42,A):.35)).addScaledVector(U,-1).addScaledVector(f,-.1));e.pO.hands[h]={q:e.gun.quaternion.clone().multiply(g.q)}}}
 const gaitT=sp=>clamp(1.02-sp*.115,.52,.98);
 function gunAt(e,p,d,u){_z.copy(d).normalize().negate();_y.copy(u).addScaledVector(_z,-u.dot(_z)).normalize();_x.crossVectors(_y,_z);e.gun.quaternion.setFromRotationMatrix(_mA.makeBasis(_x,_y,_z));e.gun.position.copy(p)}
 function skin(e){if(e.contact||e.slideK>0)slideContact(e);const live=e.st!=='dead';
@@ -261,7 +267,7 @@ function updEnemy(e,dt){if(FIN.locked(e))return;e.stT+=dt;const p=e.p;e.kick=dam
  for(const D of DOORS)if(!D.broken&&Math.abs(D.tgt)<.1&&Math.hypot(p.x-D.c.x,p.z-D.c.z)<1.1){const o=p.z>D.h.z?1:-1;burst(D,o,18,e);netEv('door',{i:DOORS.indexOf(D),t:D.tgt,v:D.vel,b:2})}
  let dy=wantYaw-e.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));e.yaw+=clamp(dy,-6.5*dt,6.5*dt);e.mv=mv.lengthSq()>.01?mv:null;e.spd=damp(e.spd,spd,9,dt);strides(e,dt);
  e.crouch=damp(e.crouch,e.crT||0,7,dt);e.aimK=damp(e.aimK,search ? .12 : e.vis||e.seen>0?1:.25,8,dt);p.y=damp(p.y,floorY(p.x,p.z,p.y+.55),16,dt);e.look=!search&&e.vis?dl.clone().normalize():null;show(e,dt)}
-function strides(e,dt){const p=e.p;e.ph+=dt/gaitT(e.spd);e.step+=e.spd*dt;if(e.step>Math.max(.7,e.spd*gaitT(e.spd)*.5)){e.step=0;if(e.d<26)play(floorY(p.x,p.z,p.y)-gY(p.x,p.z)>1.5?'step_metal':PORT||inHouse(p.x,p.z)?'step_concrete':'step_dirt',{v:.6,pos:p,max:26,rv:.12})}}
+function strides(e,dt,quiet=false){const p=e.p;e.ph+=dt/gaitT(e.spd);e.step+=e.spd*dt;if(e.step>Math.max(.7,e.spd*gaitT(e.spd)*.5)){e.step=0;if(!quiet&&e.d<26)play(floorY(p.x,p.z,p.y)-gY(p.x,p.z)>1.5?'step_metal':PORT||inHouse(p.x,p.z)?'step_concrete':'step_dirt',{v:.6,pos:p,max:26,rv:.12})}}
 /* выстрел бота: попадает в любого врага на линии, игрок слышит пролёт пули */
 function shotFx(o,d,end,id){
  if(o.distanceTo(cam.position)<230){
@@ -334,11 +340,15 @@ function botShoot(e,a,t,dist){
   return
  }whiz(o,d,lim);if(w)wallFx(w,d)}
 const rv3=v=>[Math.round(v.x*100)/100,Math.round(v.y*100)/100,Math.round(v.z*100)/100];
-function damageEnemy(e,dmg,part,p,d,by=P){if(!e.on||e.st==='dead')return;const me=by===P;if(by&&!foe(by,e))return;if(e.prot>0)return;if(e.flag&&!me)dmg*=.5;const hd=part==='head',nr=e.d===undefined||e.d<60;if(me){G.hits++;if(hd)G.heads++}if(part!=='gas'&&nr){blood(p,d,hd?1.5:1);splat(p,d,hd?1.5:1);play('flesh',{v:.4,pos:p})}if(me&&p.distanceTo(cam.position)<2.4&&G.bl<.5)G.bl=rand(.35,.6);e.flinch=1;
- if(NET.on&&(e.net||!NET.host)){if(me){hitmark(hd?1:0);play(hd?'head':'hit',{v:hd?.42:.30,rv:0})}NET.hit(e,dmg,part,p,d,by);return}
+function damageEnemy(e,dmg,part,p,d,by=P){if(!e.on||e.st==='dead')return;const me=by===P,sniped=dmg>=LETHAL;if(by&&!foe(by,e))return;if(e.prot>0)return;if(e.flag&&!me)dmg*=.5;const hd=part==='head',nr=e.d===undefined||e.d<60;if(me){G.hits++;if(hd)G.heads++}if(part!=='gas'&&nr){blood(p,d,hd?1.5:1);splat(p,d,hd?1.5:1);play('flesh',{v:.4,pos:p})}if(me&&p.distanceTo(cam.position)<2.4&&G.bl<.5)G.bl=rand(.35,.6);e.flinch=1;
+ if(NET.on&&(e.net||!NET.host)){
+  const q=me?NET.guess(e,dmg,part):null;
+  if(me){hitmark(q?.fin?2:hd?1:0);play(hd?'head':'hit',{v:hd?.42:.30,rv:0})}
+  NET.hit(e,dmg,part,p,d,by,q?.n);if(q?.fin)NET.fall(e,q.n,part,p,d);return
+ }
  e.alert=8;if(by&&by.p&&!e.vis)e.heard={x:by.p.x,z:by.p.z,t:G.t};let brk=false;if(e.ar>0&&e.st!=='down'&&part!=='gas'){const k=Math.min(e.ar,dmg);e.ar-=k;dmg-=k;if(nr){if(e.ar<=0){brk=true;if(me)play('armor',{v:.5});for(let i=0;i<18;i++)PA.add(p,V3(rand(-3,3),rand(0,4),rand(-3,3)),{life:rand(.25,.6),s0:.04,s1:.01,c:[.2,.7,1],a:1,g:9,drag:1})}else for(let i=0;i<5;i++)PN.add(p,V3(rand(-2,2),rand(0,2),rand(-2,2)),{life:.4,s0:.03,s1:.02,c:[.35,.6,.8],a:1,g:8,chip:1})}}
  e.hp-=dmg;const fin=e.hp<=0;if(me){hitmark(fin?2:hd||brk?1:0);if(!fin||e.st!=='down')play(hd?'head':'hit',{v:hd?.42:.30,rv:0})}
- if(!fin)return;if(!me||!MD.downs||NET.on||e.st==='down'||part==='boom'||part==='knife'||e.st==='chute'){kill(e,part,p,d,by);return}
+ if(!fin)return;if(!me||!MD.downs||sniped||NET.on||e.st==='down'||part==='boom'||part==='knife'||e.st==='chute'){kill(e,part,p,d,by);return}
  e.st='down';e.stT=0;e.hp=55;e.gunOn=false;e.ph=0;G.downs++;MD.drop(e);play('down',{v:.5,rv:0});xp(100,'ENEMY DOWNED');banner('ENEMY DOWNED',e.name,'down');feed(P,e,'down');say(hd?'head':'down',2,hd?.7:.45,.18);dropGun(e)}
 function dropGun(e){const id=e.primary;if(MD.loot){
  if(NET.auth()&&!(e.net&&squad()))addField(loot('smg',e.p.clone().add(V3(0,1.05,0)),e.rounds,null,id));

@@ -1,7 +1,7 @@
 /* Парный приём. Хозяин определяет площадку и исход, остальные воспроизводят
    ту же траекторию по времени симуляции. Обычный удар остаётся в player.js. */
 const FIN=(()=>{
- const duration=2.64,impact=7/3,windowV=.45,holdV=.28;
+ const duration=2.64,impact=7/3,windowV=.45,holdV=.40;
  const pairs=new Set(),held=new Map();
  let local=null,victim=null,armed=null,pending=null,seq=0,sinceV=9,want=0,tryT=0;
  const active=()=>!!(local||victim);
@@ -99,7 +99,7 @@ const FIN=(()=>{
  }
  function holdPlayer(){
   mdx=mdy=0;P.v.set(0,0,0);P.lunge=null;
-  P.runOn=P.tacOn=P.sprint=false;P.run=P.tac=P.tacK=P.sp=P.ads=0;
+  P.runOn=P.tacOn=P.sprint=false;P.run=P.tac=P.tacK=P.sp=0;resetAim();
   W_.knife=W_.rel=W_.pulse=W_.bash=0;W_.mh=1
  }
  // Оружие игрока вылетает из рук так же, как у бота.
@@ -178,8 +178,22 @@ const FIN=(()=>{
    targetStart:a.targetStart.toArray(),yaw:a.yaw,actorYaw:a.actorYaw,targetYaw:a.targetYaw,
    targetDown:a.targetDown,reverse:a.reverse,t:+a.t.toFixed(3),seed:G.seed}
  }
- function accept(who,e,req){
+ // Гость нажал V по своей картинке, а у хозяина оба уже чуть сдвинулись. Площадку проверяем
+ // по тому, что видел гость, а начинаем с настоящих мест: сближение сгладит разницу.
+ function planFor(who,e,c){
+  if(!e||!who)return null;
+  if(!c?.s||!c.e||!c.s.concat(c.e).every(Number.isFinite))return plan(who,e);
+  const a=V3(...c.s),b=V3(...c.e);
+  if(a.distanceTo(who.p)>3||b.distanceTo(e.p)>3)return plan(who,e);
+  const A=who.p.clone(),B=e.p.clone(),y=who.yaw;
+  who.p.copy(a);e.p.copy(b);if(Number.isFinite(c.y))who.yaw=c.y;
   const path=plan(who,e);
+  who.p.copy(A);e.p.copy(B);who.yaw=y;
+  if(path){path.start=A;path.targetStart=B;path.startDist=d2(A,B)}
+  return path||plan(who,e)
+ }
+ function accept(who,e,req,claim){
+  const path=claim?planFor(who,e,claim):plan(who,e);
   if(!path)return false;
   const a=begin(who,e,{...path,req,by:idOf(who),i:idOf(e),id:++seq,
    actorYaw:who.yaw,targetYaw:e.yaw});
@@ -187,17 +201,17 @@ const FIN=(()=>{
   return true
  }
  /* Двойное V. Первое нажатие сразу начинает обычный удар. Если рядом враг,
-    касание ждёт второго нажатия не дольше holdV, как и раньше, поэтому одиночный
-    удар не стал медленнее. Второе нажатие принимаем до windowV в любой момент
+    касание ждёт второго нажатия не дольше holdV. При 0.28 с враг успевал умереть
+    от первого удара, если между нажатиями проходило чуть больше. Второе нажатие принимаем до windowV в любой момент
     удара, даже если первое не застало цель или уже попало. После него ещё
     четверть секунды ищем момент: цель могла отойти, а игрок сближается. */
  function attempt(e){
   if(!e)return false;
   if(NET.auth())return accept(P,e,0);
   if(!plan(P,e))return false;
-  pending={req:++seq,until:G.t+1,e,id:e.id};
+  pending={req:++seq,until:G.t+1.8,e,id:e.id};
   holdPlayer();
-  NET.to(NET.hid,['e','finTry',{seed:G.seed,req:pending.req,i:e.id}]);
+  NET.to(NET.hid,['e','finTry',{seed:G.seed,req:pending.req,i:e.id,s:rv3(P.p),e:rv3(e.p),y:+P.yaw.toFixed(3)}]);
   return true
  }
  function input(dt){
@@ -215,17 +229,17 @@ const FIN=(()=>{
   if(E.KeyV){
    const twice=E.KeyV>1;
    if(sinceV<=windowV){
-    sinceV=9;want=.28;tryT=0;
+    sinceV=9;want=.40;tryT=0;
     // второе нажатие не начинает новый обычный удар поверх первого
     if(seek(3.5))E.KeyV=0
    }else{
     sinceV=0;want=0;
     if(!armed&&W_.knife<=0&&!W_.next&&ready(P)){
-     const e=seek();
+     const e=seek(3.5);
      if(e){armed={e,id:e.id,age:0};strike(true);E.KeyV=0;if(!twice)return true}
     }
     // оба нажатия уместились в один подвисший кадр: сразу ищем момент для приёма
-    if(twice){sinceV=9;want=.28;tryT=0;if(seek(3.5))E.KeyV=0}
+    if(twice){sinceV=9;want=.40;tryT=0;if(seek(3.5))E.KeyV=0}
    }
   }
   if(want>0){
@@ -329,7 +343,7 @@ const FIN=(()=>{
  function event(q,k,d){
   if(!d||d.seed!==G.seed)return;
   if(NET.host){
-   if(k==='finTry'&&!accept(q.e,actor(d.i),d.req))
+   if(k==='finTry'&&!accept(q.e,actor(d.i),d.req,d))
     NET.to(q.id,['e','finNo',{seed:G.seed,req:d.req}]);
    if(k==='finCancel'&&held.get(q.e)?.id===d.id)interrupt(q.e);
    return

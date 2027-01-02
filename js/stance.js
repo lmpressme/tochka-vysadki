@@ -1,17 +1,21 @@
 // C — присесть и подкат, X — лечь и встать, на бегу — бросок на землю.
 const PRONE_H=.56,PRONE_EYE=.426;
+function obstructsStance(h){
+ return window.CH1?.active ? CH1.blocked(h) : hits(P.p,PR_,h)
+}
 function cancelStanceInput(){
+ K.Quiet=E.Quiet=0;P.walkPress=null;P.quiet=false;
  P.stanceHold=null;
  for(const code of ['Stance','KeyC'])K[code]=E[code]=0;
 }
 function resetStance(){
- cancelStanceInput();endDive();P.prone=false;P.proneK=0;P.crawlPhase=0;P.lowBlocked=0;
+ resetAim();cancelStanceInput();P.walkOn=false;P.walkPhase=0;P.walkMix=0;endDive();P.prone=false;P.proneK=0;P.crawlPhase=0;P.lowBlocked=0;
 }
 function changeStance(prone,crouch){
  const before=P.prone;
  const h=prone?PRONE_H:crouch?1.15:1.8;
- if(h>P.h&&hits(P.p,PR_,h)){
-  if(!crouch&&P.prone&&!hits(P.p,PR_,1.15))return changeStance(false,true);
+ if(h>P.h&&obstructsStance(h)){
+  if(!crouch&&P.prone&&!obstructsStance(1.15))return changeStance(false,true);
   P.lowBlocked=.95;return false;
  }
  if(!prone)endDive();
@@ -46,7 +50,7 @@ const DIVE={start:.09,speed:7.9,lift:2.75,land:.42};
 function divePhase(phase){
  const d=P.dive;if(!d)return;
  d.phase=phase;d.t=0;
- netEv('dive',{s:phase,a:+Math.atan2(d.dir.x,d.dir.z).toFixed(2)});
+ if(!window.CH1?.active)netEv('dive',{s:phase,a:+Math.atan2(d.dir.x,d.dir.z).toFixed(2)});
  if(phase==='lie')P.dive=null
 }
 function endDive(){if(P.dive)divePhase('lie')}
@@ -77,6 +81,7 @@ function stepDive(dt,want){
  v.x=damp(v.x,d.dir.x*s+want.x*.5,14,dt);v.z=damp(v.z,d.dir.z*s+want.z*.5,14,dt);P.sp=Math.min(P.sp,1.32)
 }
 function diveDust(p,d,k){
+ if(window.CH1?.active)return CH1.dust(p,d,k);
  // Две дорожки от опор и редкие частицы грунта. Не заслоняем середину экрана.
  const wet=PORT&&p.y<SEA+.08,inside=inHouse(p.x,p.z);
  const tone=wet?[.60,.76,.83]:inside||PORT?DC.concrete:DC.dirt;
@@ -141,8 +146,8 @@ function stanceHeight(dt){
  P.slideCd-=dt;
  P.proneK=clamp(P.proneK+(P.prone?dt/.31:-dt/.34),0,1);
  let h=P.dive?.phase==='start'?1.15:P.slide>0?.95:P.prone?lerp(1.15,PRONE_H,sm(P.proneK)):P.cr?1.15:1.8;
- if(P.autoCr&&!P.prone&&!hits(P.p,PR_,1.8)){P.cr=P.autoCr=false;h=1.8}
- if(h<=P.h||!hits(P.p,PR_,h))P.h=h;
+ if(P.autoCr&&!P.prone&&!obstructsStance(1.8)){P.cr=P.autoCr=false;h=1.8}
+ if(h<=P.h||!obstructsStance(h))P.h=h;
  else if(P.h<1.5)P.cr=true;
 }
 function stanceEye(dt){
@@ -198,7 +203,7 @@ function poseProne(e,dt){
   set('hip'+h,at(.105*s+.025*sway,.171,-.526));
   set('ft'+h,at(s*(.207+.063*lift),.104+.032*lift,-1.396+.134*lift));
   J['kn'+h]=ik(J['hip'+h],J['ft'+h],A.l1,A.l2,r.clone().multiplyScalar(s).addScaledVector(up,-.21));
-  const grip=(e.primary==='pistol'?GP.pistol:GP.smg)[h];
+  const grip=weaponGrip(e.primary,h);
   J['ha'+h].copy(grip.p).applyQuaternion(e.gun.quaternion).add(e.gun.position);
   J['el'+h]=ik(J['sh'+h],J['ha'+h],A.a1,A.a2,r.clone().multiplyScalar(s*(.96-.15*sway*s)).addScaledVector(up,-.85));
   e.pO.hands[h]={q:e.gun.quaternion.clone().multiply(grip.q)};
@@ -270,7 +275,7 @@ function poseSlide(e,dt){
  for(const [h,s] of [['L',-1],['R',1]]){
   const left=s<0;
   target('sh'+h,chest.clone().addScaledVector(r,s*.217*Math.cos(twist)).addScaledVector(f,s*.217*Math.sin(twist)+.025).addScaledVector(up,-.03-s*.015));
-  const g=(e.primary==='pistol'?GP.pistol:GP.smg)[h];
+  const g=weaponGrip(e.primary,h);
   J['ha'+h].copy(g.p).applyQuaternion(e.gun.quaternion).add(e.gun.position);
   J['el'+h]=ik(J['sh'+h],J['ha'+h],S.a1,S.a2,r.clone().multiplyScalar(s*.78).addScaledVector(up,-1).addScaledVector(f,-.12));
   e.pO.hands[h]={q:e.gun.quaternion.clone().multiply(g.q)};

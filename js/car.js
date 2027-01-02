@@ -14,16 +14,78 @@ function buildCars(){const q=G3.buggy;if(!q)return;const C={tan:[0xc98f56,.60,.0
  const e=mkEnemy();EN.pop();DRV=e;e.on=true;e.st='hunt';e.name='me';e.gunOn=false;e.p=V3();e.yaw=0;carUi()}
 function carFree(x,z,y){const s=Math.sin(y),c=Math.cos(y),h=gY(x,z);for(const k of CZ){const X=x+s*k,Z=z+c*k,g=gY(X,Z);if(Math.abs(g-h)>.7||PORT&&g<-.4)return false;for(const q of near(X-1.05,X+1.05,Z-1.05,Z+1.05))if(!q.off&&q.b.y>g+.2&&q.a.y<g+2&&X+1.05>q.a.x&&X-1.05<q.b.x&&Z+1.05>q.a.z&&Z-1.05<q.b.z)return false}return true}
 function carSpot(x,z,y){for(let r=0;r<16;r+=.8)for(let a=0;a<6.28;a+=r?Math.max(.4,1.2/r):9){const X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(carFree(X,Z,y))return[X,Z,y]}return[x,z,y]}
-function carHome(c){c.p.set(c.home[0],0,c.home[1]);c.p.y=gY(c.p.x,c.p.z);c.v.set(0,0,0);c.yaw=c.home[2];Object.assign(c,{w_:0,st:0,vf:0,sp:0,air:0,hv:0,hvV:0,pi:0,piV:0,ro:0,roV:0,drv:null,rem:null,buf:[],hit:{},rpm:0,thr:0,horn:0,zz:0});carGround(c,0);c.p.y=c.gy;c.tp=c.tpT;c.tr=c.trT;carPlace(c,0)}
+function carHome(c){resetCarInput(c);c.acc=c.slip=0;c.p.set(c.home[0],0,c.home[1]);c.p.y=gY(c.p.x,c.p.z);c.v.set(0,0,0);c.yaw=c.home[2];Object.assign(c,{w_:0,st:0,vf:0,sp:0,air:0,hv:0,hvV:0,pi:0,piV:0,ro:0,roV:0,drv:null,rem:null,buf:[],hit:{},rpm:0,thr:0,horn:0,zz:0});carGround(c,0);c.p.y=c.gy;c.tp=c.tpT;c.tr=c.trT;carPlace(c,0)}
 function carsReset(){P.car=null;for(const c of CARS)carHome(c);if(carHud)carHud.style.opacity=0;if(DRV)DRV.g.visible=false}
 /* --- земля под колёсами --- */
 const carL=(c,x,z,o=V3())=>{const s=Math.sin(c.yaw),k=Math.cos(c.yaw);return o.set(c.p.x+x*k+z*s,c.p.y,c.p.z-x*s+z*k)};
 function carGround(c,dt){const q=V3();for(const w of c.w){carL(c,w.X,w.Z,q);const h=floorY(q.x,q.z,c.p.y+.5);w.h=dt?damp(w.h,h,26,dt):h}const[a,b,d,e]=c.w.map(w=>w.h);c.gy=(a+b+d+e)/4;c.tpT=Math.atan(((a+b)-(d+e))/2/CWB);c.trT=Math.atan(((b+e)-(a+d))/2/(CWX*2))}
 /* --- езда --- */
-function carSim(c,dt,I){const s=Math.sin(c.yaw),k=Math.cos(c.yaw),fx=-s,fz=-k,rx=k,rz=-s,v=c.v;let vf=v.x*fx+v.z*fz,vl=v.x*rx+v.z*rz;const wet=PORT&&gY(c.p.x,c.p.z)<SEA-.35,gr=!c.air;
- const top=(I.th>=0?23.5:-8.5)*(wet?.35:1);let a=0;if(gr){if(I.th>0)a=vf<-.5?17:13*Math.max(0,1-Math.pow(Math.max(vf,0)/top,1.7))*(vf<4?.72+.07*vf:1);else if(I.th<0)a=vf>.6?-19:-8*Math.max(0,1-vf/top);if(I.hb)a-=clamp(vf*3,-9,9);if(!I.th)a-=clamp(vf*1.4,-1,1)*(c.drv?1.9:4.2);a-=vf*Math.abs(vf)*.0035+(wet?vf*1.4:0);a-=9.8*Math.sin(c.tp)*.75*(Math.abs(vf)>.35||I.th?1:0)}
- const mx=lerp(.60,.13,clamp(Math.abs(vf)/21,0,1));c.st=damp(c.st,I.x*mx,I.x?6.5:10,dt);const lim=(I.hb?13.5:11.2)/Math.max(4,Math.abs(vf));let wT=clamp(-vf*Math.tan(c.st)/CWB,-lim,lim)*(I.hb&&Math.abs(vf)>4?1.55:1);if(gr)c.w_=damp(c.w_,wT,I.hb?3.6:6.5,dt);
- vf+=a*dt;const gp=I.hb?1.5:lerp(7.5,3.4,clamp((Math.abs(vf)-8)/14,0,1))*(I.th>0&&Math.abs(c.st)>.1?.82:1);if(gr)vl*=Math.exp(-gp*dt);c.slip=Math.abs(vl);v.x=fx*vf+rx*vl;v.z=fz*vf+rz*vl;c.vf=vf;c.acc=damp(c.acc||0,a,10,dt);
+// Одна модель разгона, торможения и сцепления для боевой карты и сюжетной поездки.
+function carTraction(c,dt,I,wet,wheelBase=CWB){
+ const s=Math.sin(c.yaw),k=Math.cos(c.yaw),v=c.v;
+ let vf=-v.x*s-v.z*k,vl=v.x*k-v.z*s;
+ const speed=Math.abs(vf),ground=!c.air,hand=!!I.hb,th=hand?0:I.th;
+ // Газ и тормоз на клавиатуре. При смене направления сначала останавливаемся.
+ // Удержание S после короткой остановки включает задний ход.
+ if(!th||c.intent!==th)c.shiftWait=0;
+ c.intent=th;
+ const opposing=th*vf<-.06;
+ if(opposing)c.shiftWait=.17;
+ const braking=opposing||c.shiftWait>0;
+ if(!opposing)c.shiftWait=Math.max(0,(c.shiftWait||0)-dt);
+ const demand=braking?0:th;
+ c.pedal=demand?damp((c.pedal||0)*demand>0?c.pedal:0,demand,11,dt):0;
+ let a=0;
+ if(ground){
+  const grade=7.35*Math.sin(c.tp);
+  if(hand||braking||!th){
+   const friction=hand?11.6:braking?15.2:c.drv?1.65:4.2;
+   // Не пересекаем ноль от тормоза и не скатываемся с затянутым ручником.
+   const roll=hand||braking||speed<.25?vf:vf-grade*dt;
+   const drag=friction+speed*speed*.0035+(wet?speed*1.4:0);
+   const next=roll-clamp(roll,-drag*dt,drag*dt);
+   a=dt>0?(next-vf)/dt:0;vf=next
+  }else{
+   const top=(th>0?24.1:8.5)*(wet?.35:1);
+   const pull=th>0?8.4*Math.max(0,1-(speed/top)**2.1):6.8*Math.max(0,1-speed/top);
+   a=c.pedal*pull*(th>0?1-.6*Math.abs(c.steerAxis||0)*clamp((speed-5)/6,0,1):1)-vf*(speed*.0035+(wet?1.4:0))-grade;
+   vf+=a*dt
+  }
+ }
+ // Плавный набор угла на A/D. При отпускании или перекладке руль
+ // возвращается быстрее, чем набирает угол. Ось безразмерна, st в радианах.
+ const fast=clamp((speed-3)/14,0,1),axis=c.steerAxis||0;
+ const rate=!I.x?18:axis*I.x<0?20:lerp(8,6.5,fast);
+ const u=c.steerAxis=axis+clamp(I.x-axis,-rate*dt,rate*dt);
+ const linear=lerp(.85,.75,fast),turn=u*(linear+(1-linear)*Math.abs(u));
+ // Парковочный угол ~35°. На скорости ограничиваем поперечное ускорение
+ // всей кривой, чтобы лёгкое касание клавиши не упиралось в полный поворот.
+ const lock=.70,bend=hand?14.5:13,ratio=speed*speed*lock/(wheelBase*bend);
+ c.st=Math.atan(turn*lock/Math.sqrt(1+ratio*ratio));
+ if(ground){
+  const target=-vf*Math.tan(c.st)/wheelBase*(hand&&speed>4?1.42:1);
+  const release=!I.x||target*c.w_<0||Math.abs(target)<Math.abs(c.w_);
+  c.w_=damp(c.w_,target,hand&&speed>3?4.2:release?40:30,dt);
+  if(!u&&Math.abs(c.w_)<.0002)c.w_=0;
+  // Отдельный режим ручника сохраняет занос. При обычной езде шины
+  // быстро гасят поперечное скольжение, особенно на выходе из поворота.
+  const grip=hand&&speed>2?1.8:lerp(20,17,fast)+(!I.x?4:0);
+  vl*=Math.exp(-grip*dt)
+ }
+ c.slip=Math.abs(vl);c.vf=vf;c.acc=damp(c.acc||0,a,10,dt);
+ v.x=-s*vf+k*vl;v.z=-k*vf-s*vl
+}
+function carControls(){
+ const gas=!!(K.KeyW||K.ArrowUp),brake=!!(K.KeyS||K.ArrowDown);
+ return {th:+gas-+brake,x:+!!(K.KeyD||K.ArrowRight)-!!(K.KeyA||K.ArrowLeft),hb:+!!K.Space}
+}
+function resetCarInput(c){
+ c.steerAxis=c.st=c.pedal=c.intent=c.shiftWait=0
+}
+function carSim(c,dt,I){
+ const v=c.v;
+ carTraction(c,dt,I,PORT&&gY(c.p.x,c.p.z)<SEA-.35);
+ const vf=c.vf;
  c.yaw+=c.w_*dt;const ox=c.p.x,oz=c.p.z;c.p.x+=v.x*dt;c.p.z+=v.z*dt;carHit(c);
  const o=Math.hypot(c.p.x/1.25,c.p.z);if(o>OUT+6){const nx=c.p.x/o,nz=c.p.z/o,q=v.x*nx+v.z*nz;if(q>0){v.x-=nx*q*1.2;v.z-=nz*q*1.2}c.p.x=ox;c.p.z=oz;if(P.car===c)msg('RETURN TO THE COMBAT AREA',.8)}if(PORT&&gY(c.p.x,c.p.z)<-2.1&&gY(c.p.x,c.p.z)<gY(ox,oz)){c.p.x=ox;c.p.z=oz;v.multiplyScalar(.2)}
  // отрыв от земли и посадка
@@ -49,16 +111,16 @@ function carRun(c){const sp=Math.hypot(c.v.x,c.v.z);if(sp<4.2)return;for(const e
 function carBlast(p,k=1){for(const c of CARS){const d=V3(c.p.x-p.x,0,c.p.z-p.z),l=Math.hypot(d.x,d.z,c.p.y-p.y);if(l>7.5||c.rem)continue;const f=(1-l/7.5)*9*k;d.normalize();c.v.addScaledVector(d,f);c.v.y=f*.62;c.air=1e-3;c.zz=0;c.w_+=rand(-1,1)*f*.22;c.roV+=rand(-1,1)*f*.3;c.piV+=rand(-1,1)*f*.2}}
 /* --- посадка --- */
 const seatT=(c,s)=>P.car===c&&P.seat===s||EN.some(e=>e.on&&e.st!=='dead'&&e.car===c&&e.seat===s);
-function carEnter(c,s){if(seatT(c,s))s=1-s;if(seatT(c,s))return;stopPlate();resetStance();P.car=c;P.seat=s;P.mode='car';P.ads=0;P.cr=false;P.h=1.8;P.slide=0;P.mant=null;P.sprint=P.runOn=P.tacOn=false;P.camT=0;P.cin=0;P.pitch=clamp(P.pitch,-.45,.10);W_.rel=0;play('foley',{v:1});play('step_dirt',{v:.5});if(!s){c.rem=null;c.zz=0;play('engstart',{v:.62,rv:0});c.eT=G.t}c.hit={};bindCar()}
+function carEnter(c,s){if(seatT(c,s))s=1-s;if(seatT(c,s))return;stopPlate();resetStance();P.car=c;P.seat=s;P.mode='car';P.ads=0;P.cr=false;P.h=1.8;P.slide=0;P.mant=null;P.sprint=P.runOn=P.tacOn=false;P.camT=P.seat?0:1;if(!s)P.yaw=c.yaw;P.cin=0;P.pitch=clamp(P.pitch,-.45,.10);W_.rel=0;play('foley',{v:1});play('step_dirt',{v:.5});if(!s){resetCarInput(c);c.rem=null;c.zz=0;play('engstart',{v:.62,rv:0});c.eT=G.t}c.hit={};bindCar()}
 function carExit(how){const c=P.car;if(!c)return;P.car=null;if(carHud)carHud.style.opacity=0;if(DRV)DRV.g.visible=false;if(!P.seat)netEv('car',{i:c.i,s:carPack(c)});if(P.mode!=='car')return;P.mode='walk';P.eye=1.5;P.step=0;P.roll=0;P.ground=true;P.air=0;P.h=1.8;const s=P.seat?1:-1,q=V3(),ok=(x,z)=>{carL(c,x,z,q);q.y=floorY(q.x,q.z,c.p.y+.8)+.01;return Math.abs(q.y-c.p.y)<1.3&&!hits(q,PR_,1.8)};
  if(how!=='roof'&&(ok(s*1.38,.1)||ok(-s*1.38,.1)||ok(s*1.38,1.4)||ok(0,2.7)||ok(0,-2.7))){P.p.copy(q);P.v.set(c.v.x*.55,0,c.v.z*.55);P.sp=Math.hypot(P.v.x,P.v.z)}else{carL(c,0,.2,q);P.p.set(q.x,c.p.y+1.82,q.z);P.v.set(0,0,0)}play('foley',{v:.9});footstep(.8);jolt([0,-.8,0],[.3,0,rand(-.3,.3)]);E.KeyF=E.KeyC=E.Space=0}
 function carActs(tryA){for(const c of CARS){if(Math.hypot(c.p.x-P.p.x,c.p.z-P.p.z)>4.2)continue;for(const s of[0,1])if(!seatT(c,s)&&(s===0||seatT(c,0)||carLoc(c,P.p).x>.6)){const p=carL(c,s?.62:-.62,.05).setY(c.p.y+1.0);tryA(p,3.0,'ENTER '+CARN,'',()=>carEnter(c,s?(seatT(c,0)?1:0):0),.14)}}}
 /* --- кадр --- */
 function updCars(dt){if(!CARS.length)return;if(P.car&&P.mode!=='car')carExit();const me=P.mode==='car'?P.car:null;
- if(me){P.camT+=dt;P.hurtT+=dt;if(P.hurtT>5&&P.hp<100)P.hp=Math.min(100,P.hp+34*dt);if(E.KeyF)carExit();else if(E.KeyC)carExit('roof');else if(E.KeyQ){if(!seatT(me,1-P.seat)){if(!P.seat)netEv('car',{i:me.i,s:carPack(me)});P.seat=1-P.seat;if(!P.seat){me.rem=null;me.zz=0;play('engstart',{v:.62,rv:0});me.eT=G.t}play('foley',{v:.8});bindCar()}}}
+ if(me){P.camT+=dt;P.hurtT+=dt;if(P.hurtT>5&&P.hp<100)P.hp=Math.min(100,P.hp+34*dt);if(E.KeyF)carExit();else if(E.KeyC)carExit('roof');else if(E.KeyQ){if(!seatT(me,1-P.seat)){if(!P.seat)netEv('car',{i:me.i,s:carPack(me)});P.seat=1-P.seat;if(!P.seat){resetCarInput(me);me.rem=null;me.zz=0;play('engstart',{v:.62,rv:0});me.eT=G.t}play('foley',{v:.8});bindCar()}}}
  for(const c of CARS){const mine=P.car===c&&P.seat===0;c.drv=mine?P:EN.find(e=>e.on&&e.st!=='dead'&&e.car===c&&e.seat===0)||null;if(c.rem&&!mine&&(!c.drv||performance.now()-c.rem>1500))c.rem=null;
-  const I=mine?{th:(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),x:(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0),hb:K.Space?1:0}:{th:0,x:0,hb:c.drv?0:.6};if(mine)c.horn=K.M0?1:0;else if(!c.drv)c.horn=0;
-  if(c.rem)carNet(c,dt);else if(c.zz<1.2||I.th){if(I.th)c.zz=0;let n=dt>.022?2:1;for(let i=0;i<n;i++)carSim(c,dt/n,I);c.thr=I.th;c.hbk=I.hb===1}else{c.vf=0;c.thr=0;c.slip=0}
+  const I=mine?carControls():{th:0,x:0,hb:c.drv?0:.6};if(mine)c.horn=K.M0?1:0;else if(!c.drv)c.horn=0;
+  if(c.rem)carNet(c,dt);else if(mine||c.zz<1.2){if(mine)c.zz=0;const n=Math.max(1,Math.ceil(dt/.012));for(let i=0;i<n;i++)carSim(c,dt/n,I);c.thr=c.pedal>.05?1:c.pedal<-.05?-1:0;c.hbk=I.hb===1}else{c.vf=0;c.thr=0;c.slip=0}
   c.sp=Math.hypot(c.v.x,c.v.z);if(mine)carRun(c);const d=c.p.distanceTo(cam.position);c.g.visible=d<420;if(c.zz<1.6||c.rem)carPlace(c,dt);
   if(!c.air&&d<120){const k=clamp((c.sp-3)/14,0,1),sl=clamp((c.slip-1.4)/5,0,1),dig=c.thr>0&&c.sp<7?.6:0,r=(k*.55+sl*1.5+dig)*62*dt;for(let i=0;i<4;i++)if(Math.random()<r*(i>1?.62:.24))carDust(c,i,.55+k*.4+sl*.7)}
   carSnd(c,dt);if(c.sp>.4||c.drv)for(const q of PROPS){const b=q.b,x=b.position.x-c.p.x,z=b.position.z-c.p.z;if(x*x+z*z<7&&Math.abs(b.position.y-c.p.y-.5)<1.1){const l=carLoc(c,b.position);if(Math.abs(l.x)<1.05&&Math.abs(l.z)<2.3){b.wakeUp();b.velocity.set(c.v.x*1.15+x*.5,Math.max(b.velocity.y,1+c.sp*.12),c.v.z*1.15+z*.5)}}}}
@@ -71,7 +133,7 @@ function sitPose(e){const c=e.car,M_=c.g.matrixWorld,s=e.seat?1:-1,sx=.36*s,J=e.
   if(e.seat){J['ha'+h].copy(L(sx+q*.17,1.02,-.20));J['el'+h]=ik(J['sh'+h],J['ha'+h],S.a1,S.a2,D(q*.8,-.6,.3));e.pO.hands[h]={q:qFD(D(-q*.25,-.15,-1).toArray(),D(0,1,-.1).toArray())}}
   else{const a=(q>0?.28:Math.PI-.28)-st,r=.172,y=Math.sin(a)*r,x=Math.cos(a)*r;J['ha'+h].copy(L(-.36+x+q*.012,1.075+y*.86,-.215-y*.5));J['el'+h]=ik(J['sh'+h],J['ha'+h],S.a1,S.a2,D(q*.75,-1,.1));e.pO.hands[h]={q:qFD(D(-q*.35,.45,-.85).toArray(),D(q*.75,.55,.25).toArray())}}}}
 /* --- камера сзади --- */
-const cT=V3();function carCam(dt){const c=P.car;if(!c)return;const v=c.sp;if(P.camT>1&&v>2.5&&!P.seat||P.camT>2.2){let d=c.yaw-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*(1-Math.exp(-dt*(v>2.5?2.9:1.4)));P.pitch=damp(P.pitch,-.17,1.6,dt)}P.pitch=clamp(P.pitch,-1.15,.35);
+const cT=V3();function carCam(dt){const c=P.car;if(!c)return;const v=c.sp;if(P.camT>.82&&v>1.2&&!P.seat||P.camT>2.2){let d=c.yaw-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*(1-Math.exp(-dt*(v>1.2&&!P.seat?12:1.8)));P.pitch=damp(P.pitch,-.17,1.6,dt)}P.pitch=clamp(P.pitch,-1.15,.35);
  const t=cQ.set(c.p.x,c.p.y+1.62+c.hv*.3,c.p.z);P.cin=Math.min(1,(P.cin||0)+dt*2.1);if(P.cin<=dt*2.2||cT.distanceTo(t)>9)cT.copy(t);else{cT.x=damp(cT.x,t.x,22,dt);cT.z=damp(cT.z,t.z,22,dt);cT.y=damp(cT.y,t.y,8,dt)}
  const cp=Math.cos(P.pitch),f=V3(-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp),D=lerp(2.2,6.1+v*.045,sm(P.cin)),o=cT.clone(),b=f.clone().multiplyScalar(-D);b.y+=.55;const l=b.length();b.divideScalar(l);const h=ray(o,b,l+.25,{see:true});const k=h?Math.max(1.1,h.t-.3):l;P.cd=k<(P.cd||l)?k:damp(P.cd||k,k,5,dt);cam.position.copy(o).addScaledVector(b,Math.min(P.cd,l));const g=gY(cam.position.x,cam.position.z)+.45;if(cam.position.y<g)cam.position.y=g;
  const tr=P.trauma*P.trauma,n=v/23,q=G.t;cam.rotation.set(P.pitch+csp.r.x*.4+Math.sin(q*33)*.012*tr+Math.sin(q*27)*.0011*n,P.yaw+csp.r.y*.4+Math.sin(q*39)*.011*tr,clamp(c.w_*.018,-.03,.03)+Math.sin(q*31)*.0012*n);P.fk=damp(P.fk||0,clamp(v/23,0,1)*13,3,dt);cam.fov=vfovOf(SET.fov)*.90+P.fk;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
@@ -87,5 +149,5 @@ function drawCarHud(c){const h=carHud;h.style.opacity=1;const k=P.seat+(seatT(c,
 /* --- сеть: машиной управляет клиент водителя --- */
 const carPack=c=>[+c.p.x.toFixed(2),+c.p.y.toFixed(2),+c.p.z.toFixed(2),+c.yaw.toFixed(3),+c.tp.toFixed(3),+c.tr.toFixed(3),+c.v.x.toFixed(2),+c.v.z.toFixed(2),+c.w_.toFixed(2),+c.st.toFixed(2),(c.thr>0?1:c.thr<0?2:0)|(c.horn?4:0)|(c.hbk?8:0)|(c.air?16:0),+c.slip.toFixed(1)];
 function carRecv(c,a){c.rem=performance.now();c.buf.push({t:c.rem,a});if(c.buf.length>24)c.buf.shift()}
-function carSet(c,a){c.p.set(a[0],a[1],a[2]);c.yaw=a[3];c.tp=a[4];c.tr=a[5];c.v.set(a[6],0,a[7]);c.w_=a[8];c.st=a[9];c.air=0;c.zz=0;c.rem=null;c.buf=[];carGround(c,0)}
+function carSet(c,a){resetCarInput(c);c.p.set(a[0],a[1],a[2]);c.yaw=a[3];c.tp=a[4];c.tr=a[5];c.v.set(a[6],0,a[7]);c.w_=a[8];c.st=a[9];c.air=0;c.zz=0;c.rem=null;c.buf=[];carGround(c,0)}
 function carNet(c,dt){const L=c.buf,t=performance.now()-120;if(!L.length)return;while(L.length>2&&L[1].t<=t)L.shift();const A=L[0],B=L[1]||A,k=A===B?1:clamp((t-A.t)/(B.t-A.t),0,1.25),a=A.a,b=B.a,m=i=>lerp(a[i],b[i],k),g=i=>{let d=b[i]-a[i];d=Math.atan2(Math.sin(d),Math.cos(d));return a[i]+d*k};c.p.set(m(0),m(1),m(2));c.yaw=g(3);c.v.set(m(6),0,m(7));c.w_=m(8);c.st=m(9);const f=b[10];c.thr=f&1?1:f&2?-1:0;c.horn=f&4;c.hbk=!!(f&8);c.air=f&16?c.air+dt:0;c.slip=m(11);const v0=c.vf;c.vf=-c.v.x*Math.sin(c.yaw)-c.v.z*Math.cos(c.yaw);c.acc=damp(c.acc||0,clamp((c.vf-v0)/Math.max(dt,.001),-20,20),5,dt);carGround(c,dt)}

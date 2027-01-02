@@ -42,7 +42,7 @@ function buildPrimaryModels(){
  const steel=std({map:patina,bumpMap:patina,bumpScale:.000062,vertexColors:true,roughness:.52,metalness:.61});
  const grip=std({map:patina,bumpMap:patina,bumpScale:.000115,vertexColors:true,roughness:.75,metalness:.10});
  const dark=0x252933,matte=0x30343a,black=0x111418,alloy=0x464950,silver=0x919292;
- const sand=0xa38a67,earth=0x675039;
+ const earth=0x675039;
  const batch=new Map(), tmp=new T.Color();
  // Сварка мелких деталей в один меш на каждый тип покрытия.
  function part(geo,x,y,z,col,m=steel){
@@ -157,54 +157,8 @@ function buildPrimaryModels(){
    for(let i=0;i<5;i++)box(x+s*3.76,y-3,z-2+i*1.65,.9,5,.62,alloy)
   }
  }
- const karst=create('karst',base(G3.smg),base(G3.smg_mag),.082,-.205,[0,.0075,-.412]);
- {
-  // Сохраняем крепление и переднюю мушку исходной модели.
-  const o=base(G3.smg_iron,gltf,(x,y,z)=>z<0||y<71.45);
-  const p=o.geometry.attributes.position;
-  for(let i=0;i<p.count;i++){
-   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-   if(z<0&&Math.abs(x)>.007&&y>.065){
-    p.setX(i,x*(.68+.13*Math.min(1,(y-.065)*31)));
-    p.setY(i,.065+(y-.065)*.55)
-   }
-   if(z>0){
-    p.setX(i,x*.88);p.setY(i,.048+(y-.048)*.83);
-    p.setZ(i,z-.003)
-   }
-  }
-  karst.sight.add(o);
-  rod('y',0,68,53,6.55,6.2,dark);rod('y',0,70.9,53,6.85,.78,alloy);
-  rod('y',0,75,53,6,7.8,matte);
-  drum(6.7,7.15,74.9,53,alloy);rod('y',0,78.55,53,6.56,.45,alloy);
-  for(const s of [-1,1]){
-   const a=[];
-   for(let j=0;j<=20;j++){const t=.435+(Math.PI-.87)*j/20;a.push([s*6.17*Math.sin(t),6.17*Math.cos(t)])}
-   part(shape(a,3.28,.31).rotateX(-Math.PI/2),0,78.65,53,matte)
-  }
-  box(0,75.25,59.7,3.25,3.85,.50,matte);
-  mark(karst.sight,'1',11,3.95,0,75.34,60);
-  for(const s of [-1,1]){
-   run([[s*11,48],[s*11,60],[s*12,64],[s*14,64],[s*14,48]],-63,-47,matte,.48);
-   box(s*11.9,53.5,63.53,.32,7.4,.14,alloy)
-  }
-  run([[-9,47],[-9,51],[-7.5,53],[7.5,53],[9,51],[9,47]],-103,-55,dark,.5);
-  ticks(0,51,103.59,4,1.14);
-  finish(karst.sight);
-  receiverBack(47,101);
-  // Упор для ладони и торцевое кольцо.
-  // Ограничитель за мизинцем. Нижняя планка свободна для опоры ладони.
-  side([[112,-6],[137,-6],[129,-16],[124,-28],[113,-27]],20,matte,0,1.25,grip);
-  for(let i=0;i<4;i++)box(0,-24+i*2.6,-125.5-i*.68,20,1,1.7,dark,grip);
-  rod('z',0,8.5,-369,15.5,48,dark);rod('z',0,8.5,-396,15,5,alloy);
-  for(let i=0;i<3;i++)rod('z',0,8.5,-352-i*2.6,15.89,1.1,black);
-  finish(karst.root);
-  rod('x',-26,28.5,-97,3.5,11,matte);
-  side([[90,24],[92,33],[105,34],[108,25]],8,matte,-32,1.5,grip);finish(karst.bolt);
-  // Скрываем статичную рукоятку взведения внутри ствольной коробки.
-  const geom=karst.root.children[0].geometry=G3.smg.geometry.clone(),a=geom.attributes.position;
-  for(let i=0;i<a.count;i++)if(a.getX(i)<-.019&&a.getZ(i)<-.086&&a.getZ(i)>-.112&&a.getY(i)>.022)a.setX(i,-.017)
- }
+ const p90=create('karst',new T.Group(),null,.082,-.208,[0,0,-.248]);
+ buildP90Art(p90);
  // Криволинейный магазин с рёбрами жёсткости и крышкой.
  function magazine(carrier,rifle,low=false){
   const w=rifle?25:20,d=rifle?29:18,height=rifle?149:163,bend=rifle?26:42;
@@ -251,7 +205,7 @@ function buildPrimaryModels(){
   rod('z',0,-66,-(rifle?76:62),1.4,rifle?14:7,0xaf835a,steel,16,4.1);
   finish(carrier)
  }
- // у каждого ствола свой цвет и толщина: чёрный KARST, тонкий оливковый MP5, песочный M4A1
+ // у каждого ствола свой цвет и толщина: чёрный P90, оливковый MP5, чёрный M4A1
  const olive=gltf.clone();olive.color.setRGB(.62,.80,.36);olive.metalness=.22;olive.roughness=1.3;
  const keepMP5=(x,y,z)=>z>-128&&y<.4||z>122;
  const mp5=create('mp5',base(G3.smg,olive,keepMP5),null,.076,-.216,[0,.012,-.377]);
@@ -306,82 +260,17 @@ function buildPrimaryModels(){
   finish(mp5.sight);magazine(mp5.mag,false);
   mp5.root.scale.x=.80;mp5.mag.scale.x=.88
  }
- const fde=gltf.clone();fde.color.setRGB(2.25,1.52,.80);fde.metalness=.30;
- // Буквы отлиты отдельными треугольниками над плоскостью корпуса.
- // Их центры по X лежат на четырёх уровнях с шагом 0,08 мм.
- function keepM4(x,y,z){
-  if(z<=-305)return false;
-  const upper=Math.abs(x)>18;
-  if(upper?(y<5.8||y>14.7||z< -20||z>53):(x<0||y< -19.2||y> -15.4||z< -73||z> -52))return true;
-  const d=Math.abs(Math.abs(x)-(upper?19.25:17.45));
-  return Math.abs(d-.12)>.001&&Math.abs(d-.04)>.001
- }
- const m4=create('m4',base(G3.smg,fde,keepM4),null,.088,-.213,[0,.009,-.523]);
- {
-  // Удлинённое цевьё, планки, газовый блок и защитные крылья диоптра.
-  rod('z',0,9,-410,9.3,174,dark);rod('z',0,9,-375,10.8,105,matte);
-  rod('z',0,9,-482,12.5,12,alloy);rod('z',0,9,-500,13.8,43,matte);
-  rod('z',0,9,-522,7.6,.8,black);
-  for(let i=0;i<5;i++)for(const s of [-1,1])box(s*13.7,9,-492-i*5,1,10,2.7,black);
-  run([[-21,-4],[-21,32],[-14,40],[14,40],[21,32],[21,-4],[14,-9],[-14,-9]],138,334,earth,1,grip);
-  for(let i=0;i<17;i++){
-   const z=146+i*11;
-   run([[-22,-5],[-22,31],[-15,39],[15,39],[22,31],[22,-5],[14,-11],[-14,-11]],z,z+5,sand,.75,grip);
-   if(i>=14)box(0,45,-z,21,5,5,matte);
-   for(const s of [-1,1])box(21*s,12,-z,4.5,19,5,earth,grip)
-  }
-  rod('z',0,11,-337,23,8,dark);
-  rod('z',0,9,-351,15,20,matte);rod('z',0,9,-414,11,8,alloy);
-  for(const s of [-1,1])bolt(s*15,10,-351);
-  // Табличка закрывает запечённое в исходной текстуре обозначение базовой модели.
-  side([[-54,7],[-54,15],[-52,16],[9,16],[11,14],[11,7]],.9,matte,-19.61,.29);
-  mark(m4.root,'M4A1',37,7,-20.45,11.4,22,-Math.PI/2);
-  for(const z of [-6,49])rod('x',-20.58,11.5,z,1.04,.52,silver,steel,12);
-  for(const s of [-1,1]){
-   side([[-248,24],[-256,12],[-257,-46],[-218,-25],[-185,-3],[-176,21]],3,sand,s*15.75,.95,grip);
-   side([[-236,22],[-241,16],[-241,-24],[-197,3],[-192,18]],1,earth,s*17.8,.7,grip);
-   for(let i=0;i<5;i++)side([[-235+i*7,2+i*4],[-235+i*7,15],[-232+i*7,16],[-232+i*7,4+i*4]],1.3,sand,s*18.6,.45,grip);
-   bolt(s*18.5,13,248,3)
-  }
-  finish(m4.root);
-  receiverBack(48,110,18);finish(m4.bolt);
-  side([[328,20],[336,20],[357,69],[352,72]],10,matte,0,.85);
-  side([[353,68],[361,68],[362,19],[353,19]],12,matte,0,.65);
-  run([[-9,66],[-9,71],[9,71],[9,66]],349,366,dark,1);
-  ears([[350,70],[350,85],[352,95],[361,95],[365,69]],2.3,9,matte);
-  blade(88,-357,silver);
-  run([[-13,48],[-13,57],[-8,62],[8,62],[13,57],[13,48]],-80,-35,earth,.8,grip);
-  rod('x',0,63,59,5.5,39,dark);rod('x',16,63,59,7,8,alloy);
-  for(let i=0;i<16;i++){const a=i*Math.PI/8;rod('x',16,63+Math.cos(a)*7,59+Math.sin(a)*7,.65,8,matte,steel,6)}
-  run([[-4,60],[-4,81],[4,81],[4,60]],-63,-55,matte,.5);
-  frame(9.5,2.9,3.9,88,59,matte);
-  ears([[-68,56],[-67,81],[-65,90],[-57,93],[-51,77],[-49,54]],2.1,13,sand);
-  for(const s of [-1,1]){
-   screw(8.8*s,53.3,80.8,2.25);screw(13*s,63,68.28,1.9);
-   box(s*13,76,67.8,.58,8,.23,alloy)
-  }
-  ticks(0,54,80.85,3,1.22);screw(0,72,63.6,2.26);
-  finish(m4.sight);magazine(m4.mag,true)
- }
+ const m4=create('m4',new T.Group(),null,.083,-.232,[0,.010,-.525]);
+ buildM4Art(m4);
  // В руках других бойцов видны силуэт и цвет отделки, мелкие детали
  // и счётчики патронов остаются у модели для подбора и вида от первого лица.
- for(const m of [karst,mp5,m4]){
-  const g=m.world=new T.Group(),rifle=m===m4;
-  if(m===karst){
-   g.add(base(G3.smg_lo),base(G3.smgmag_lo),base(G3.smgiron_lo));
-   rod('z',0,9,-355,10,115,matte,steel,8)
-  }else{
-   g.add(base(G3.smg_lo,rifle?fde:olive,rifle?keepM4:keepMP5));
-   const h=rifle?88:76,z=rifle?-357:-276;
-   magazine(g,rifle,true);
-   if(rifle){
-    rod('z',0,9,-412,11,200,matte,steel,8);
-    rod('z',0,9,-501,14,44,dark,steel,8);
-    run([[-22,-7],[-22,30],[-12,41],[12,41],[22,30],[22,-7]],138,336,sand,0);
-    for(let i=0;i<16;i++)box(0,10,-150-i*11,46,28,5,earth);
-    side([[-247,24],[-257,-45],[-185,-3],[-177,20]],33,sand,0,0);
-    box(0,65,60,30,25,18,earth)
-   }else{
+ {
+  const g=mp5.world=new T.Group();
+  {
+   g.add(base(G3.smg_lo,olive,keepMP5));
+   const h=76,z=-276;
+   magazine(g,false,true);
+   {
     box(0,12,-7,36,27,264,matte);
     rod('z',0,25,-5,15,260,alloy,steel,10);
     rod('z',0,28,-206,9,165,matte,steel,8);
@@ -478,80 +367,7 @@ function buildPrimaryModels(){
     const g=low?(m.world=new T.Group()):m.root,bevel=low?0:.8,N=low?10:32;
     const tube=(a,b,r,c,r2=r)=>rod('z',0,18,-(a+b)/2,r,b-a,c,steel,N,r2);
     const pin=(s,x,y,z,r=3.5)=>{if(!low)bolt(s*x,y,z,r)};
-    if(aw){
-     // Полимерное шасси с настоящим сквозным отверстием под большой палец.
-     side([[-390,10],[-354,17],[-197,13],[-147,7],[-82,3],[124,5],[160,-7],[128,-27],[63,-48],
-       [-6,-47],[-30,-51],[-120,-21],[-278,-23],[-311,-45],[-332,-91],[-386,-99]],31,olive,0,low?0:3,poly);
-     side([[-362,-80],[-326,-73],[-250,-67],[-164,-71],[-94,-103],[-69,-114],[-52,-134],
-       [-93,-134],[-162,-99],[-290,-93],[-354,-101]],22,moss,0,low?0:2.6,poly);
-     side([[-57,-19],[-8,-38],[-14,-83],[-34,-134],[-76,-134],[-78,-117],[-56,-77],[-66,-55]],
-       26,olive,0,low?0:4.6,poly);
-     side([[-387,12],[-392,-99],[-337,-91],[-316,-51],[-302,-12],[-311,14]],30,moss,0,low?0:2,poly);
-     side([[-206,13],[-222,30],[-358,31],[-375,19],[-375,4],[-205,5]],32,black,0,low?0:3,poly);
-     for(let i=0;i<3;i++)box(0,-43,390+6*i,33,108,5,i===1?alloy:black);
-     side([[-406,13],[-417,8],[-420,-52],[-413,-102],[-405,-100]],33,dark,0,bevel,poly);
-     run([[-20,-6],[-20,5],[-14,10],[14,10],[20,5],[20,-6],[12,-13],[-12,-13]],108,350,olive,low?0:2,poly);
-     // Укороченная передняя часть. Тонкие продольные грани и тормоз с настоящими окнами.
-     tube(103,140,17.5,black);tube(140,355,13.8,blue,14.6);
-     tube(355,482,11.6,blue,13.8);tube(481,490,13.2,parker);
-     for(let i=0;i<6;i++){
-      const a=i*Math.PI/3+.5;
-      const ridge=new T.CylinderGeometry(1.18,1.39,116,low?5:8).rotateX(Math.PI/2);
-      ridge.rotateY(-Math.cos(a)*.017).rotateX(Math.sin(a)*.017);
-      part(ridge,Math.cos(a)*12,18+Math.sin(a)*12,-411,0x101318)
-     }
-     tube(490,494,15.5,black);
-     for(let i=0;i<4;i++)tube(494+i*15.5,501+i*15.5,15.5,parker);
-     box(0,-15,-333,37,7,30,blue);
-     for(const s of [-1,1]){
-      box(0,18+s*11.4,-521,17,6,56,parker);
-      // Складные сошки и опора шарнира.
-      rod('x',s*18,-15,-333,8.9,17,blue,steel,low?8:20);
-      rod('z',s*21,-15,-395,5.6,124,matte,steel,low?7:18);
-      rod('z',s*21,-15,-447,7,30,black,grip,low?7:16);
-      if(!low){
-       for(let j=0;j<4;j++)rod('z',s*21,-15,-438-j*6,7.4,1.5,parker,steel,16);
-       for(let j=0;j<9;j++)rod('z',s*21,-15,-347-j*3.8,6.1,1.4,alloy,steel,16);
-       pin(s,26.6,-15,-333,4.9);
-       for(let j=0;j<7;j++){
-        const z=150+j*25;
-        side([[z,-2],[z+3,3],[z+17,3],[z+14,-2]],1.6,black,s*21.7,.33);
-        box(s*22.6,-2.1,-z-7,.35,.46,13,moss)
-       }
-       for(const [z,y,x] of [[-322,-3,22],[-122,-3,22],[87,-9,18.5],[285,-3,18.5],[351,-28,17],[356,-71,17],[49,-98,17.5]])
-        pin(s,x,y,z,2.8);
-       rod('x',s*17.4,-14,148,10,4.6,matte,steel,24);
-       pin(s,19.8,-14,148,5.4);
-       for(let i=0;i<8;i++)box(s*18,20,243+i*12,2,8,4,matte);
-       for(let i=0;i<7;i++)box(s*17.3,-61-i*2.7,46+i,.8,.65,20,moss,poly);
-       side([[-76,-18],[-118,-18],[-152,-12],[-102,-12]],1.1,moss,s*18.3,.5,poly);
-       side([[-124,-16],[-124,-6],[-46,-6],[-42,-14],[-52,-16]],1.3,moss,18*s,.7,poly);
-       side([[-330,-80],[-332,-61],[-345,-63],[-353,-80]],2,olive,16.6*s,.6,poly)
-      }
-     }
-     if(!low){
-      frame(14.2,7.6,1.1,18,-549,alloy);
-      rod('z',0,18,-549.6,6.6,.55,black);
-      for(let i=0;i<9;i++)box(0,-90+11*i,417.9,27,2,3,matte);
-      for(let i=0;i<10;i++)box(0,-91+i*2.8,39-i*.27,31,1.25,30,black,poly);
-      // Скошенная накладка шахты магазина, шов корпуса и утопленные крепления.
-      for(const s of [-1,1]){
-       const x=18.6*s;
-       side([[20,-5],[93,-5],[106,-12],[106,-26],[69,-39],[21,-39],[15,-32],[15,-10]],
-        1.3,0x434733,x,.65,poly);
-       side([[23,-8],[88,-8],[95,-13],[91,-21],[23,-21]],.76,moss,19.55*s,.35,poly);
-       for(let j=0;j<5;j++){
-        const a=18+j*6;
-        side([[a,-26],[a+2,-23],[a+3,-23],[a+1,-26]],.6,moss,19.5*s,.1,poly)
-       }
-       pin(s,19.9,-32,-26,2.5);pin(s,19.9,-31,-65,2.5);
-       box(x,-2,-9,1.2,.75,188,moss,poly);
-       box(x,-3.1,-9,1.1,.28,186,0x797859,poly)
-      }
-      mark(g,'AWP',33,6,-20,-11,69,-Math.PI/2);
-      mark(g,freightMark+'   •   7.62',59,5.4,-20.6,-14.4,-56,-Math.PI/2)
-     }
-    }else{
+    if(!aw){
      timber([[-410,-121,4,18],[-379,-119,4,21],[-320,-107,1,22],[-234,-88,-2,20],[-199,-84,-3,20],
        [-175,-83,-27,18],[-136,-85,-34,17],[-102,-85,-29,16],[-71,-87,-12,17],[-45,-81,0,19],
        [-12,-36,3,19],[15,-32,5,21],[101,-28,4,22],[140,-17,4,21],[199,-14,4,21],[306,-13,4,19],
@@ -680,6 +496,8 @@ function buildPrimaryModels(){
     }
    }
   }
+  refineAWP(awp);
+  mark(awp.root,"lmpressme",39,6,-16.64,18,-28,-Math.PI/2);
  }
  // Меши подбора используют те же материалы и UV, но не наследуют анимацию рук и камерный свет.
  for(const model of Object.values(primaryModels)){
@@ -698,7 +516,7 @@ function applyPrimaryLook(id){
  GP.smg.L=LEFT_GRIPS[primaryLook]||LEFT_GRIPS.m4;
  for(const q of Object.values(primaryModels)){
   q.root.visible=q.mag.visible=q.sight.visible=q===model;
-  q.mag.position.set(0,0,0);q.mag.quaternion.identity();q.bolt.position.z=0;q.bolt.rotation.z=0
+  q.mag.position.set(0,0,0);q.mag.quaternion.identity();if(q.feed)q.feed.visible=true;q.bolt.position.z=0;q.bolt.rotation.z=0;if(q.carrier){q.carrier.position.z=0;q.round.visible=true}
  }
  VMD.smg.smg=model.root;VMD.smg.smg_mag=model.mag;
  OPTS.iron.y=model.y;OPTS.iron.z=model.z;
@@ -900,6 +718,11 @@ function finishViewMaterials(){
  for(const group of [VMD.smg,VMD.pistol,VMD.knife,...Object.values(primaryModels).map(o=>o.pickup)]){
   group.traverse(o=>{
    if(!o.isMesh||!o.material?.isMeshStandardMaterial)return;
+   if(o.material.userData.m4Finish){
+    // При клонировании материала Three.js не переносит обработчик шейдера.
+    o.material.onBeforeCompile=m4Finish;
+    return
+   }
    if(o.material.userData.rifleStock)stocks.add(o.material);
    else if(o.material.metalness>.29)metal.add(o.material)
   })

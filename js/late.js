@@ -17,7 +17,8 @@ const LATE=(()=>{
   pano(p){Object.assign(PANORAMA,p);ready.then(()=>{for(const k in p)if(k.startsWith('aerial'))$('menu').style.setProperty('--world'+k.slice(6),'url("'+p[k]+'")')})},
   soundReady(){api.sound=false;if(AC){loadBanks();useVoice(SET.language)}},
   async end(){await ready;while(busy||queue.length)await new Promise(r=>setTimeout(r,60));note('');finish()},
-  progress(p){note(p)}
+  percent:0,
+  progress(p){api.percent=p;note(p)}
  };
  // по одной картинке за раз: в бою видеокарта не должна спотыкаться
  async function pump(){

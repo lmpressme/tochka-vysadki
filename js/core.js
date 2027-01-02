@@ -201,13 +201,45 @@ function buildExtras(){
  const pine=k=>{const L=[];for(let t=0;t<k;t++){const f=t/k,y=1.3+f*9.2,r=(1-f)*2.65+.40,n=f>.85?5:9;for(let i=0;i<n;i++){const m=new T.Matrix4().makeTranslation(0,y,0).multiply(new T.Matrix4().makeRotationY(i/n*6.283+t*1.7+rand(.3))).multiply(new T.Matrix4().makeRotationX(1.75+rand(-.16,.16)-f*.75)).multiply(new T.Matrix4().makeRotationY(rand(-.35,.35)));L.push({m,w:r*.95,h:r,n:q=>V3(q.x*.75,1.9+(q.y-y),q.z*.75).normalize()})}}return cards(L)};
  const bush=()=>{const L=[];for(let i=0;i<78;i++){const a=rand(6.28),b=Math.acos(rand(-.5,1)),r=rand(.7,2.25),c=V3(Math.sin(b)*Math.cos(a)*r,4.2+Math.cos(b)*r*1.15,Math.sin(b)*Math.sin(a)*r);const m=new T.Matrix4().makeRotationFromEuler(new T.Euler(rand(6),rand(6),rand(6)));m.setPosition(c);L.push({m,w:1.55,h:1.55,n:q=>V3(q.x*.55,2.2+(q.y-4.2)*.5,q.z*.55).normalize()})}return cards(L)};
  const lam=o=>{const m=new T.MeshLambertMaterial({side:T.DoubleSide,alphaTest:.36,alphaToCoverage:true,envMap:null,...o});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};return m};scene.add(new T.HemisphereLight(0x9cc4ea,0x5a4a34,1.7));for(const m of MATS)0; // полусфера нужна только листве: у остальных материалов её гасит uniform ниже
- const mPine=lam({map:needle}),mLeaf=lam({map:leaf}),mTr=new T.MeshLambertMaterial({color:0x5a4a3c});
- const trunk=new T.CylinderGeometry(.05,.17,10.5,6);trunk.translate(0,5.2,0);const tr2=new T.CylinderGeometry(.07,.16,4.4,6);tr2.translate(0,2.2,0);
+ const mPine=lam({map:needle}),mLeaf=lam({map:leaf});
+ // Стволы используют один снимок коры, в том числе при запуске с диска.
+ // Освещённая сторона меняется с солнцем. Одна сетка на породу для инстансов.
+ const bark=new T.TextureLoader().load(window.TREE_BARK);
+ bark.colorSpace=T.SRGBColorSpace;bark.wrapS=bark.wrapT=T.RepeatWrapping;
+ bark.anisotropy=4;
+ const mTr=new T.MeshStandardMaterial({map:bark,bumpMap:bark,bumpScale:.0032,
+  roughness:.96,envMapIntensity:.15,vertexColors:true});
+ function naturalTrunk(h,rad,tip){
+  const rings=[[-.13,1.68],[.32,1.35],[.82,1.11],[1.48,1],[.54*h,.86],[.79*h,.68],[h,tip/rad]];
+  const seg=10,xyz=[],tint=[],uv=[],idx=[],L=seg+1;
+  for(let i=0;i<rings.length;i++){
+   const [y,r]=rings[i],t=y/h,root=Math.max(0,1-y/1.4);
+   for(let j=0;j<=seg;j++){
+    const a=2*Math.PI*(j%seg)/seg;
+    const R=rad*r*(1+.042*Math.sin(3*a+.5*y)+.029*Math.cos(4*a-1.4*y)+root*.13*Math.cos(5*a));
+    xyz.push(R*Math.sin(a)+.083*Math.sin(t*5),y,R*Math.cos(a)+.12*t);
+    const shade=(1-.52*root)*(.91+.08*Math.sin(3*a+t));
+    tint.push(shade*(1-.24*root),shade,shade*(1-.17*root));
+    uv.push(j/seg, y*1.22+.036*Math.sin(a*2+.8*y));
+    if(j&&i){const k=i*L+j;idx.push(k-L-1,k-L,k,k-L-1,k,k-1)}
+   }
+  }
+  const g=new T.BufferGeometry();
+  for(const [k,b,n] of [['position',xyz,3],['color',tint,3],['uv',uv,2]])g.setAttribute(k,new T.Float32BufferAttribute(b,n));
+  g.setIndex(idx);g.computeVertexNormals();
+  const norm=g.attributes.normal;
+  for(let k=0;k<xyz.length/3;k+=L){
+   const v=V3().fromBufferAttribute(norm,k).add(V3().fromBufferAttribute(norm,k+seg)).normalize();
+   for(const i of [k,k+seg])norm.setXYZ(i,v.x,v.y,v.z)
+  }
+  return g
+ }
+ const trunk=naturalTrunk(10.5,.169,.043),tr2=naturalTrunk(4.44,.16,.065);
  const spots=[],near=[];let s=11;const rr=()=>(s=(s*16807)%2147483647)/2147483647;
  for(let i=0;i<5200&&spots.length<1500;i++){const a=rr()*6.283,r=24+Math.pow(rr(),1.5)*276,x=Math.cos(a)*r*(1.55-.5*Math.min(1,r/200)),z=Math.sin(a)*r;if(bare(x,z,3.5))continue;spots.push([x,z,.55+rr()*.75,rr(),r])}
  const put=(geo,mat,L,cast,tint,receive=false)=>{if(!L.length)return;const m=new T.InstancedMesh(geo,mat,L.length),o=new T.Object3D(),c=new T.Color();L.forEach((q,i)=>{o.position.set(q[0],hills(q[0],q[1])-.1,q[1]);o.rotation.set(0,q[3]*40,0);o.scale.set(q[2]*(.9+q[3]*.25),q[2]*(1+q[3]*.35),q[2]*(.9+q[3]*.25));o.updateMatrix();m.setMatrixAt(i,o.matrix);if(tint){tint(c,q);m.setColorAt(i,c)}});m.castShadow=cast;m.receiveShadow=receive;m.frustumCulled=false;scene.add(m)};
  const isP=q=>q[3]>.20,ge=[pine(24),pine(17),pine(8)],bu=bush();const tp=(c,q)=>c.setHSL(.27+q[3]*.10,.18,.34+((q[3]*7)%1)*.23),tl=(c,q)=>{const k=(q[3]*31)%1;k<.36?c.setRGB(.42,.13,.035):k<.56?c.setRGB(.50,.27,.05):k<.74?c.setRGB(.26,.25,.07):c.setRGB(.12,.17,.05)};
- for(const q of spots)if(q[4]<130){const r=isP(q)?.17*q[2]+.05:.16*q[2]+.05,y=gY(q[0],q[1]);addCol({a:V3(q[0]-r,y-1,q[1]-r),b:V3(q[0]+r,y+(isP(q)?9:4)*q[2],q[1]+r),m:'wood',n:null,nb:false,glass:null,off:false,tree:1})}
+ window.chTrees={ge,bu,trunk,tr2,mPine,mLeaf,mTr};for(const q of spots)if(q[4]<130){const r=isP(q)?.17*q[2]+.05:.16*q[2]+.05,y=gY(q[0],q[1]);addCol({a:V3(q[0]-r,y-1,q[1]-r),b:V3(q[0]+r,y+(isP(q)?9:4)*q[2],q[1]+r),m:'wood',n:null,nb:false,glass:null,off:false,tree:1})}
  rocks(rr);if(PORT)sea();if(WORLD.logos&&WORLD.logos.length)logos();
  const NN=q=>q[4]<48;put(ge[0],mPine,spots.filter(q=>isP(q)&&NN(q)),true,tp);put(ge[1],mPine,spots.filter(q=>isP(q)&&!NN(q)&&q[4]<110),false,tp);put(ge[2],mPine,spots.filter(q=>isP(q)&&q[4]>=110),false,tp);put(trunk,mTr,spots.filter(q=>isP(q)&&q[4]<130),false);put(bu,mLeaf,spots.filter(q=>!isP(q)&&q[4]<110),true,tl);put(tr2,mTr,spots.filter(q=>!isP(q)&&q[4]<130),false);
  // дальний лес: простые ёлки сплошной стеной, с воздуха склоны выглядят заросшими
